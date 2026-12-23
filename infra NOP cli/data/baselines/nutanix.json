@@ -1,0 +1,276 @@
+{
+ "cl": {
+  "name": "NUT-CLUSTER-SIM-01",
+  "state": "start",
+  "aos": "6.5.5-SIM (가상)",
+  "hv": "AHV (가상 버전)"
+ },
+ "nodes": [
+  {
+   "n": 1,
+   "name": "NTNX-SIM-01",
+   "model": "ThinkAgile HX3321",
+   "serial": "SIM-NUT-0001",
+   "host_ip": "192.0.2.11",
+   "cvm_ip": "192.0.2.111",
+   "host_st": "Up",
+   "cvm_st": "Up",
+   "cs": "모든 서비스 Up",
+   "genesis": "up",
+   "maint": "false",
+   "disk": "ok",
+   "power": "on"
+  },
+  {
+   "n": 2,
+   "name": "NTNX-SIM-02",
+   "model": "ThinkAgile HX3321",
+   "serial": "SIM-NUT-0002",
+   "host_ip": "192.0.2.12",
+   "cvm_ip": "192.0.2.112",
+   "host_st": "Up",
+   "cvm_st": "Up",
+   "cs": "모든 서비스 Up",
+   "genesis": "up",
+   "maint": "false",
+   "disk": "ok",
+   "power": "on"
+  },
+  {
+   "n": 3,
+   "name": "NTNX-SIM-03",
+   "model": "ThinkAgile HX3321",
+   "serial": "SIM-NUT-0003",
+   "host_ip": "192.0.2.13",
+   "cvm_ip": "192.0.2.113",
+   "host_st": "Up",
+   "cvm_st": "Up",
+   "cs": "모든 서비스 Up",
+   "genesis": "up",
+   "maint": "false",
+   "disk": "ok",
+   "power": "on"
+  },
+  {
+   "n": 4,
+   "name": "NTNX-SIM-04",
+   "model": "ThinkAgile HX3321",
+   "serial": "SIM-NUT-0004",
+   "host_ip": "192.0.2.14",
+   "cvm_ip": "192.0.2.114",
+   "host_st": "Up",
+   "cvm_st": "Up",
+   "cs": "모든 서비스 Up",
+   "genesis": "up",
+   "maint": "false",
+   "disk": "ok",
+   "power": "on"
+  },
+  {
+   "n": 5,
+   "name": "NTNX-SIM-05",
+   "model": "ThinkAgile HX3321",
+   "serial": "SIM-NUT-0005",
+   "host_ip": "192.0.2.15",
+   "cvm_ip": "192.0.2.115",
+   "host_st": "Up",
+   "cvm_st": "Up",
+   "cs": "모든 서비스 Up",
+   "genesis": "up",
+   "maint": "false",
+   "disk": "ok",
+   "power": "on"
+  },
+  {
+   "n": 6,
+   "name": "NTNX-SIM-06",
+   "model": "ThinkAgile HX3321",
+   "serial": "SIM-NUT-0006",
+   "host_ip": "192.0.2.16",
+   "cvm_ip": "192.0.2.116",
+   "host_st": "Up",
+   "cvm_st": "Up",
+   "cs": "모든 서비스 Up",
+   "genesis": "up",
+   "maint": "false",
+   "disk": "ok",
+   "power": "on"
+  },
+  {
+   "n": 7,
+   "name": "NTNX-SIM-07",
+   "model": "ThinkAgile HX650 V3 CN",
+   "serial": "SIM-NUT-0007",
+   "host_ip": "192.0.2.17",
+   "cvm_ip": "192.0.2.117",
+   "host_st": "Up",
+   "cvm_st": "Up",
+   "cs": "모든 서비스 Up",
+   "genesis": "up",
+   "maint": "false",
+   "disk": "ok",
+   "power": "on"
+  },
+  {
+   "n": 8,
+   "name": "NTNX-SIM-08",
+   "model": "ThinkAgile HX650 V3 CN",
+   "serial": "SIM-NUT-0008",
+   "host_ip": "192.0.2.18",
+   "cvm_ip": "192.0.2.118",
+   "host_st": "Up",
+   "cvm_st": "Up",
+   "cs": "모든 서비스 Up",
+   "genesis": "up",
+   "maint": "false",
+   "disk": "ok",
+   "power": "on"
+  },
+  {
+   "n": 9,
+   "name": "NTNX-SIM-09",
+   "model": "ThinkAgile HX650 V3 CN",
+   "serial": "SIM-NUT-0009",
+   "host_ip": "192.0.2.19",
+   "cvm_ip": "192.0.2.119",
+   "host_st": "Up",
+   "cvm_st": "Up",
+   "cs": "모든 서비스 Up",
+   "genesis": "up",
+   "maint": "false",
+   "disk": "ok",
+   "power": "on"
+  },
+  {
+   "n": 10,
+   "name": "NTNX-SIM-10",
+   "model": "ThinkAgile HX650 V3 CN",
+   "serial": "SIM-NUT-0010",
+   "host_ip": "192.0.2.20",
+   "cvm_ip": "192.0.2.120",
+   "host_st": "Up",
+   "cvm_st": "Up",
+   "cs": "모든 서비스 Up",
+   "genesis": "up",
+   "maint": "false",
+   "disk": "ok",
+   "power": "on"
+  },
+  {
+   "n": 11,
+   "name": "NTNX-SIM-11",
+   "model": "ThinkAgile HX650 V3 CN",
+   "serial": "SIM-NUT-0011",
+   "host_ip": "192.0.2.21",
+   "cvm_ip": "192.0.2.121",
+   "host_st": "Up",
+   "cvm_st": "Up",
+   "cs": "모든 서비스 Up",
+   "genesis": "up",
+   "maint": "false",
+   "disk": "ok",
+   "power": "on"
+  },
+  {
+   "n": 12,
+   "name": "NTNX-SIM-12",
+   "model": "ThinkAgile HX650 V3 CN",
+   "serial": "SIM-NUT-0012",
+   "host_ip": "192.0.2.22",
+   "cvm_ip": "192.0.2.122",
+   "host_st": "Up",
+   "cvm_st": "Up",
+   "cs": "모든 서비스 Up",
+   "genesis": "up",
+   "maint": "false",
+   "disk": "ok",
+   "power": "on"
+  },
+  {
+   "n": 13,
+   "name": "NTNX-SIM-13",
+   "model": "ThinkAgile HX650 V3 CN",
+   "serial": "SIM-NUT-0013",
+   "host_ip": "192.0.2.23",
+   "cvm_ip": "192.0.2.123",
+   "host_st": "Up",
+   "cvm_st": "Up",
+   "cs": "모든 서비스 Up",
+   "genesis": "up",
+   "maint": "false",
+   "disk": "ok",
+   "power": "on"
+  }
+ ],
+ "vms": [
+  {
+   "name": "vm-erp01",
+   "node": 1,
+   "st": "on"
+  },
+  {
+   "name": "vm-db01",
+   "node": 2,
+   "st": "on"
+  },
+  {
+   "name": "vm-web01",
+   "node": 3,
+   "st": "on"
+  },
+  {
+   "name": "vm-file01",
+   "node": 4,
+   "st": "on"
+  },
+  {
+   "name": "vm-ad01",
+   "node": 5,
+   "st": "on"
+  },
+  {
+   "name": "vm-mon01",
+   "node": 6,
+   "st": "on"
+  }
+ ],
+ "res": {
+  "node": "OK",
+  "ft": 1,
+  "rebuild": "none",
+  "rebuild_pct": 100
+ },
+ "net": {
+  "mgmt": "up",
+  "data": "up",
+  "vlan": 100,
+  "mtu": 9000,
+  "swport": "up",
+  "note": "이상 없음"
+ },
+ "app": {
+  "st": "ok",
+  "detail": "ERP/DB/Web 응답 정상 (가상 테스트)"
+ },
+ "lic": {
+  "st": "ok"
+ },
+ "newn": {
+  "detect": "ok",
+  "cpu": "ok",
+  "mem": "ok",
+  "disk": "ok",
+  "net": "ok",
+  "cfg": "ok",
+  "lic": "ok",
+  "dp": "ok",
+  "matrix": "미확인"
+ },
+ "alerts": [],
+ "ncc": [],
+ "cvmlog": [],
+ "svc": {
+  "curator": "ok"
+ },
+ "pend": {}
+}

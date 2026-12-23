@@ -1,0 +1,214 @@
+[
+ {
+  "cmd": "xcc summary",
+  "desc": "XCC 시스템 요약 (전원/상태/OS/메모리/전원이중화)",
+  "tag": "xcc_sum",
+  "out": "시스템: {{sys.asset}} {{sys.model}} ({{sys.serial}})  위치 {{sys.rack}}\n전원: {{sys.power}}   종합 상태: {{sys.health}}   OS: {{sys.os}}\n메모리: {{sys.mem_total}}GB   전원 이중화: {{sys.redundancy}}\nXCC {{xcc.ip}} 도달 가능: {{xcc.reachable}}",
+  "unverified": true,
+  "req_state": {
+   "xcc.reachable": true
+  },
+  "else_out": "XCC 에 접속할 수 없습니다 (관리 컨트롤러 도달 불가). 먼저 XCC 접근을 복구하세요. [가상]"
+ },
+ {
+  "cmd": "xcc events",
+  "desc": "XCC 하드웨어 이벤트 로그 (이벤트 코드는 가상)",
+  "tag": "xcc_ev",
+  "out": "[XCC 이벤트 - 가상]\n{{rows.e}}",
+  "unverified": true,
+  "req_state": {
+   "xcc.reachable": true
+  },
+  "else_out": "XCC 에 접속할 수 없습니다 (관리 컨트롤러 도달 불가). 먼저 XCC 접근을 복구하세요. [가상]",
+  "rows": {
+   "e": {
+    "list": "xev",
+    "fmt": "{v}",
+    "empty": "(이벤트 없음)"
+   }
+  },
+  "guide": "이벤트 한 줄로 부품 교체를 결정하지 마세요. 반복 여부, 관련 센서/인벤토리와 함께 판단합니다."
+ },
+ {
+  "cmd": "xcc power",
+  "desc": "PSU/입력 전원/이중화 상태",
+  "tag": "psu",
+  "out": "{{rows.p}}\nPDU A: {{pdu.a}}  B: {{pdu.b}}  전원케이블2: {{pdu.cable2}}\n전원 이중화: {{sys.redundancy}}",
+  "unverified": true,
+  "req_state": {
+   "xcc.reachable": true
+  },
+  "else_out": "XCC 에 접속할 수 없습니다 (관리 컨트롤러 도달 불가). 먼저 XCC 접근을 복구하세요. [가상]",
+  "rows": {
+   "p": {
+    "list": "psus",
+    "fmt": "PSU{n}: {st:<8} 입력 {input:<22} {w}W  fw {fw}",
+    "empty": "(해당 항목 없음)"
+   }
+  },
+  "guide": "PSU 상태가 OK 인데 입력이 없으면 PSU 불량이 아니라 케이블/PDU 문제입니다. PSU 상태가 Failed 이면 부품 문제입니다."
+ },
+ {
+  "cmd": "xcc thermal",
+  "desc": "온도 센서와 팬 상태",
+  "tag": "xcc_thermal",
+  "out": "입구 {{temps.inlet}}C / CPU1 {{temps.cpu1}}C / CPU2 {{temps.cpu2}}C   온도 상태: {{temps.state}}\n{{rows.f}}",
+  "unverified": true,
+  "req_state": {
+   "xcc.reachable": true
+  },
+  "else_out": "XCC 에 접속할 수 없습니다 (관리 컨트롤러 도달 불가). 먼저 XCC 접근을 복구하세요. [가상]",
+  "rows": {
+   "f": {
+    "list": "fans",
+    "fmt": "Fan{n}: {rpm:>6} rpm  {st}",
+    "empty": "(해당 항목 없음)"
+   }
+  }
+ },
+ {
+  "cmd": "xcc memory",
+  "desc": "DIMM 슬롯별 상태와 오류 횟수",
+  "tag": "mem",
+  "out": "{{rows.d}}\n총 인식 메모리: {{sys.mem_total}}GB",
+  "unverified": true,
+  "req_state": {
+   "xcc.reachable": true
+  },
+  "else_out": "XCC 에 접속할 수 없습니다 (관리 컨트롤러 도달 불가). 먼저 XCC 접근을 복구하세요. [가상]",
+  "rows": {
+   "d": {
+    "list": "dimms",
+    "fmt": "{slot:<7} {gb:>3}GB {st:<8} CE {ce}",
+    "empty": "(해당 항목 없음)"
+   }
+  }
+ },
+ {
+  "cmd": "xcc storage",
+  "desc": "드라이브와 RAID 상태",
+  "tag": "stor",
+  "out": "{{rows.d}}\nRAID: {{raid.level}} / {{raid.state}} / 재구축 {{raid.rebuild}} ({{raid.pct}}%)",
+  "unverified": true,
+  "req_state": {
+   "xcc.reachable": true
+  },
+  "else_out": "XCC 에 접속할 수 없습니다 (관리 컨트롤러 도달 불가). 먼저 XCC 접근을 복구하세요. [가상]",
+  "rows": {
+   "d": {
+    "list": "drives",
+    "fmt": "슬롯 {slot}: {st:<8} {size}",
+    "empty": "(해당 항목 없음)"
+   }
+  }
+ },
+ {
+  "cmd": "xcc network",
+  "desc": "NIC 포트 링크/속도/용도/트랜시버",
+  "tag": "xcc_net",
+  "out": "{{rows.n}}",
+  "unverified": true,
+  "req_state": {
+   "xcc.reachable": true
+  },
+  "else_out": "XCC 에 접속할 수 없습니다 (관리 컨트롤러 도달 불가). 먼저 XCC 접근을 복구하세요. [가상]",
+  "rows": {
+   "n": {
+    "list": "nics",
+    "fmt": "{port:<8} link {link:<5} {speed:<4} 용도 {role:<6} SFP/케이블 {sfp}",
+    "empty": "(해당 항목 없음)"
+   }
+  },
+  "guide": "관리 네트워크(OCP-P1)와 서비스 네트워크(NIC1-Px)를 구분해서 보세요."
+ },
+ {
+  "cmd": "xcc firmware",
+  "desc": "펌웨어 버전/대상/최근 업데이트 결과",
+  "tag": "xcc_fw",
+  "out": "XCC {{fw.xcc}}   UEFI {{fw.uefi}}\n설치 번들: {{fw.bundle}}   대상 번들: {{fw.target}}\n최근 업데이트 결과: {{fw.fail}}\n선행 요건: {{fw.prereq}}   호환성 확인: {{fw.pkg}}\n※ 모델별 호환성/업데이트 순서는 Lenovo 공식 문서 확인 대상입니다.",
+  "unverified": true,
+  "req_state": {
+   "xcc.reachable": true
+  },
+  "else_out": "XCC 에 접속할 수 없습니다 (관리 컨트롤러 도달 불가). 먼저 XCC 접근을 복구하세요. [가상]"
+ },
+ {
+  "cmd": "xcc inventory",
+  "desc": "FRU/슬롯/부품 번호 (가상 번호)",
+  "tag": "xcc_inv",
+  "out": "{{rows.f}}",
+  "unverified": true,
+  "req_state": {
+   "xcc.reachable": true
+  },
+  "else_out": "XCC 에 접속할 수 없습니다 (관리 컨트롤러 도달 불가). 먼저 XCC 접근을 복구하세요. [가상]",
+  "rows": {
+   "f": {
+    "list": "fru",
+    "fmt": "{name:<5} {slot:<10} 부품번호 {pn:<14} {st}",
+    "empty": "(해당 항목 없음)"
+   }
+  }
+ },
+ {
+  "cmd": "xcc cpu",
+  "desc": "CPU 상태와 머신체크(MCE) 이벤트",
+  "tag": "xcc_cpu",
+  "out": "CPU 상태: {{cpu.st}}   MCE: {{cpu.mce}}\n{{cpu.detail}}",
+  "unverified": true,
+  "req_state": {
+   "xcc.reachable": true
+  },
+  "else_out": "XCC 에 접속할 수 없습니다 (관리 컨트롤러 도달 불가). 먼저 XCC 접근을 복구하세요. [가상]"
+ },
+ {
+  "cmd": "xcc config show",
+  "desc": "XCC 네트워크 설정 (로컬 콘솔/설정 기준)",
+  "tag": "xcc_cfg",
+  "out": "XCC IP {{xcc.ip}}   {{xcc.vlan}}   MAC {{xcc.mac}}\n현재 도달 가능: {{xcc.reachable}}",
+  "unverified": true
+ },
+ {
+  "cmd": "server switch port show",
+  "desc": "서버가 연결된 스위치 포트 (가상 도구)",
+  "tag": "lsw",
+  "out": "스위치 포트 {{sw.port}}: 상태 {{sw.state}} / VLAN {{sw.vlan}} (정상 기대값: 100)",
+  "unverified": true
+ },
+ {
+  "cmd": "rack environment show",
+  "desc": "랙 환경: 흡배기/냉각/블랭킹 패널 (가상)",
+  "tag": "rack_env",
+  "out": "통로: {{env.aisle}}   랙 온도: {{env.rack_temp}}C\n냉각: {{env.cooling}}   블랭킹 패널: {{env.blanking}}",
+  "unverified": true
+ },
+ {
+  "cmd": "os status",
+  "desc": "서버 OS/서비스 영향 확인 (가상)",
+  "tag": "os",
+  "out": "서버 전원 {{sys.power}}   OS {{sys.os}}",
+  "unverified": true,
+  "guide": "XCC 접속 불가와 OS 장애는 다릅니다. OS 가 running 이면 서비스 영향은 없을 수 있습니다."
+ },
+ {
+  "cmd": "hx status",
+  "desc": "Nutanix HX 관점 상태 (CVM/클러스터/VM, 가상)",
+  "tag": "hx",
+  "out": "CVM: {{hx.cvm}}   Cluster: {{hx.cluster}}   VMs: {{hx.vms}}",
+  "unverified": true
+ },
+ {
+  "cmd": "ipam check",
+  "desc": "관리 IP 충돌 점검 (ARP/IPAM, 가상)",
+  "tag": "ipam",
+  "out": "{{arp.detail}}\n충돌 상태: {{arp.conflict}}",
+  "unverified": true
+ },
+ {
+  "cmd": "maintenance status",
+  "desc": "유지보수 티켓/승인 상태 (가상)",
+  "tag": "maint",
+  "out": "티켓: {{maint.ticket}}   승인: {{maint.approved}}   유지보수 모드: {{maint.on}}",
+  "unverified": true
+ }
+]

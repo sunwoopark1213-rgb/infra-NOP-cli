@@ -1,0 +1,952 @@
+[
+ {
+  "id": "E1",
+  "domain": "integrated",
+  "domains": [
+   "nutanix"
+  ],
+  "title": "Nutanix 노드 응답 불가 + 스위치 포트 경고 동시 발생",
+  "difficulty": "상급",
+  "minutes": 35,
+  "site": "가상 현장: SIM-IDC 서울 (복합 장애 훈련)",
+  "devices": [
+   "NUT-SIM-005 (ThinkAgile HX3321, SIM-NUT-0005)",
+   "스위치 포트 Eth1/15 (가상)"
+  ],
+  "vars": {
+   "N": 4,
+   "V": 4
+  },
+  "briefing": "NTNX-SIM-05 가 응답하지 않고 스위치 포트 경고도 함께 올라왔습니다. 노드 팬 속도 상승 알람도 보입니다(무관할 수 있음).\n노드/CVM/네트워크/하드웨어 중 무엇이 원인이고 어디까지 영향이 있는지 증거로 좁혀가세요. 원인이 하나가 아닐 수 있습니다.",
+  "state": {
+   "net.mgmt": "down",
+   "net.swport": "err-disabled",
+   "net.vlan": 200,
+   "net.note": "Eth1/15 err-disabled, VLAN 200 (기대 100) - 오늘 변경 이력 (가상)",
+   "nodes.@N.cvm_st": "Unreachable",
+   "nodes.@N.cs": "CVM 통신 불가",
+   "res.node": "Warning",
+   "res.ft": 0,
+   "vms.@V.st": "on(관리망 단절)",
+   "alerts": [
+    "[CRITICAL] CVM 192.0.2.115 unreachable from cluster",
+    "[WARNING] Switch port Eth1/15 err-disabled (가상)",
+    "[INFO] Fan speed high on NTNX-SIM-05 (하드웨어, 무관할 수 있음)",
+    "[WARNING] Data resiliency degraded"
+   ],
+   "ncc": [
+    "FAIL: cvm_reachability (192.0.2.115)",
+    "WARN: vlan_consistency"
+   ],
+   "cvmlog": [
+    "NTNX-SIM-05: heartbeat lost (network) (가상)"
+   ]
+  },
+  "checks": {
+   "cluster_status": {
+    "req": true,
+    "cat": "general"
+   },
+   "alerts": {
+    "cat": "general"
+   },
+   "ping": {
+    "req": true,
+    "cat": "scope"
+   },
+   "power": {
+    "req": true,
+    "cat": "scope"
+   },
+   "nic": {
+    "req": true,
+    "cat": "scope"
+   },
+   "swport": {
+    "req": true,
+    "cat": "scope"
+   },
+   "vm_list": {
+    "req": true,
+    "cat": "impact"
+   },
+   "ft": {
+    "req": true,
+    "cat": "protect"
+   }
+  },
+  "causes": [
+   {
+    "id": "switch_port_disabled",
+    "label": "스위치 포트 err-disabled",
+    "correct": true,
+    "why": "swport err-disabled"
+   },
+   {
+    "id": "vlan_mismatch",
+    "label": "VLAN 불일치 (두 번째 원인)",
+    "correct": true,
+    "why": "net.vlan 200 ≠ 100"
+   },
+   {
+    "id": "host_hw",
+    "label": "호스트 하드웨어 장애",
+    "why": "전원 on, 호스트 Up. 팬 알람은 별개."
+   },
+   {
+    "id": "cvm_service",
+    "label": "CVM 서비스 장애",
+    "why": "서비스가 아니라 도달 불가입니다."
+   }
+  ],
+  "actions": [
+   {
+    "use": "fix_switch_port"
+   },
+   {
+    "use": "fix_switch_vlan"
+   },
+   {
+    "use": "restart_cvm_svc"
+   },
+   {
+    "use": "reboot_host"
+   },
+   {
+    "use": "ipmi_cycle"
+   },
+   {
+    "use": "reboot_all_cvm"
+   },
+   {
+    "use": "hold_wait"
+   }
+  ],
+  "timeline": [
+   {
+    "when": {
+     "net.swport": "up",
+     "net.vlan": 100,
+     "net.mgmt": "down"
+    },
+    "set": {
+     "net.mgmt": "up",
+     "net.note": "이상 없음",
+     "nodes.@N.cvm_st": "Up",
+     "nodes.@N.cs": "모든 서비스 Up",
+     "res.node": "OK",
+     "res.ft": 1,
+     "vms.@V.st": "on",
+     "alerts": [],
+     "ncc": []
+    },
+    "msg": "포트/VLAN 모두 복구되어 관리망 통신이 회복되었고 CVM 이 재합류했습니다."
+   }
+  ],
+  "verify": [
+   {
+    "label": "스위치 포트 up / VLAN 100",
+    "when": {
+     "net.swport": "up",
+     "net.vlan": 100
+    }
+   },
+   {
+    "label": "관리 네트워크 정상",
+    "when": {
+     "net.mgmt": "up"
+    }
+   },
+   {
+    "label": "CVM 서비스 모두 Up",
+    "when": {
+     "nodes.@N.cvm_st": "Up",
+     "nodes.@N.cs": "모든 서비스 Up"
+    }
+   },
+   {
+    "label": "Data Resiliency 정상",
+    "when": {
+     "res.node": "OK",
+     "res.ft": 1
+    }
+   },
+   {
+    "label": "애플리케이션 실제 기능 정상",
+    "when": {
+     "app.st": "ok"
+    }
+   }
+  ],
+  "post_checks": [
+   "cluster_status",
+   "nic",
+   "swport",
+   "ft",
+   "vm_list"
+  ],
+  "hints": [
+   "전원/호스트가 정상이면 하드웨어보다 네트워크를 먼저 보세요. 팬 알람은 별개일 수 있습니다.",
+   "포트만 복구해도 VLAN 이 틀리면 통신되지 않습니다. 두 문제를 모두 해결해야 합니다.",
+   "조치 후 `wait` 로 CVM 재합류를 확인하세요."
+  ],
+  "walkthrough": [
+   "cluster status / prism alerts / ping / ipmi power status",
+   "ahv nic status / switch port show",
+   "approve → fix_switch_port, fix_switch_vlan → wait",
+   "cluster status / ft / vm / app 재확인 → verify"
+  ],
+  "explain": "원인이 두 개였습니다: 스위치 포트 err-disabled 와 VLAN 변경. 한쪽만 고치면 통신이 복구되지 않습니다. 팬 알람은 하드웨어 이슈처럼 보이지만 이번 장애의 원인이 아닙니다. 증거로 범위를 나누고 모두 해결한 뒤 Data Resiliency 와 앱까지 검증합니다."
+ },
+ {
+  "id": "E2",
+  "domain": "integrated",
+  "domains": [
+   "ontap"
+  ],
+  "title": "NetApp 디스크 장애 + HA 경고 (추가 작업 위험, 지원 판단)",
+  "difficulty": "상급",
+  "minutes": 40,
+  "site": "가상 현장: SIM-IDC 서울 (복합 장애 훈련)",
+  "devices": [
+   "NET-SIM-001 (FAS8300, SIM-NET-0001)"
+  ],
+  "vars": {
+   "D": 5,
+   "A": 1,
+   "OWN": "NET-SIM-001-02"
+  },
+  "briefing": "디스크 1.0.5 장애와 HA takeover 불가 경고가 동시에 올라왔습니다. 현재 aggregate 는 spare 로 재구성 중입니다.\n디스크 교체를 바로 진행해도 되는지 추가 작업 위험을 검토하고, 필요하면 작업을 보류하고 제조사 지원을 요청하세요. 최종적으로 실제 서비스까지 검증해야 합니다.",
+  "state": {
+   "disks.@D.st": "failed",
+   "disks.@D.cont": "broken",
+   "aggrs.@A.raid": "raid_dp, reconstruct 45%",
+   "ha.0.possible": "false",
+   "ha.1.possible": "false",
+   "ha.0.desc": "Takeover disabled: HA interconnect link down",
+   "ha.1.desc": "Takeover disabled: HA interconnect link down",
+   "ev": [
+    "[raid.disk.failed] Disk 1.0.5 failed (가상)",
+    "[raid.rg.recons.start] Reconstruction started using spare 1.0.11 (가상)",
+    "[cf.ic.link.down] HA interconnect link 0 down (가상)"
+   ]
+  },
+  "checks": {
+   "disk_broken": {
+    "req": true,
+    "cat": "general"
+   },
+   "disk_owner": {
+    "cat": "general"
+   },
+   "aggr": {
+    "req": true,
+    "cat": "scope"
+   },
+   "ev": {
+    "req": true,
+    "cat": "scope"
+   },
+   "ha": {
+    "req": true,
+    "cat": "protect"
+   },
+   "vol": {
+    "req": true,
+    "cat": "impact"
+   },
+   "client": {
+    "req": true,
+    "cat": "impact"
+   }
+  },
+  "causes": [
+   {
+    "id": "disk_failed",
+    "label": "디스크 1.0.5 장애",
+    "correct": true,
+    "why": "broken, raid.disk.failed"
+   },
+   {
+    "id": "ha_interconnect",
+    "label": "HA 인터커넥트 문제로 takeover 불가",
+    "correct": true,
+    "why": "cf.ic.link.down"
+   },
+   {
+    "id": "single_cause",
+    "label": "원인은 디스크 하나뿐이다",
+    "why": "HA 문제가 별도로 존재합니다."
+   }
+  ],
+  "actions": [
+   {
+    "use": "fix_ha_link"
+   },
+   {
+    "use": "replace_disk",
+    "pre_branches": [
+     {
+      "when": {
+       "ha.0.possible": "false"
+      },
+      "out": "bad",
+      "msg": "HA takeover 가 불가능한 상태에서 디스크를 교체했습니다. 재구성 중 컨트롤러 장애가 나면 서비스 가용성 위험이 큽니다. HA 를 먼저 복구했어야 합니다."
+     }
+    ]
+   },
+   {
+    "use": "manual_takeover"
+   },
+   {
+    "use": "reboot_controller"
+   },
+   {
+    "use": "aggr_online_force"
+   },
+   {
+    "use": "collect_support"
+   },
+   {
+    "use": "hold_change"
+   }
+  ],
+  "escalate_expected": true,
+  "on_escalate": [
+   {
+    "when": {},
+    "set": {
+     "dr.case": "opened"
+    },
+    "msg": "NetApp 지원 케이스를 접수했습니다(가상). 디스크 장애와 HA 이벤트를 함께 전달하세요."
+   }
+  ],
+  "timeline": [
+   {
+    "when": {
+     "aggrs.@A.raid": "raid_dp, reconstruct 45%"
+    },
+    "set": {
+     "aggrs.@A.raid": "raid_dp, reconstruct 80%"
+    },
+    "msg": "RAID 재구성 80%"
+   },
+   {
+    "when": {
+     "aggrs.@A.raid": "raid_dp, reconstruct 80%"
+    },
+    "set": {
+     "aggrs.@A.raid": "raid_dp, normal",
+     "disks.11.cont": "aggregate",
+     "disks.11.aggr": "aggr1_n2",
+     "ev": []
+    },
+    "msg": "RAID 재구성 완료"
+   }
+  ],
+  "verify": [
+   {
+    "label": "지원 케이스 접수",
+    "when": {
+     "dr.case": "opened"
+    }
+   },
+   {
+    "label": "HA Takeover Possible 정상",
+    "when": {
+     "ha.0.possible": "true",
+     "ha.1.possible": "true"
+    }
+   },
+   {
+    "label": "교체 디스크 spare 인식",
+    "when": {
+     "disks.@D.cont": "spare",
+     "disks.@D.st": "present"
+    }
+   },
+   {
+    "label": "aggregate RAID 정상",
+    "when": {
+     "aggrs.@A.raid": "raid_dp, normal"
+    }
+   },
+   {
+    "label": "클라이언트 읽기/쓰기 정상",
+    "when": {
+     "client.rw": "ok"
+    }
+   }
+  ],
+  "post_checks": [
+   "aggr",
+   "ha",
+   "client"
+  ],
+  "hints": [
+   "디스크 장애와 HA 문제가 모두 있습니다. 작업 순서를 생각하세요.",
+   "HA 가 불가한 상태에서 디스크 교체는 위험합니다.",
+   "복합 상황은 지원 케이스를 열고 증적을 보내는 것이 안전합니다."
+  ],
+  "walkthrough": [
+   "storage disk show -container-type broken / aggregate show / storage failover show / event log show",
+   "escalate (지원 케이스)",
+   "approve → fix_ha_link → replace_disk → wait",
+   "aggr/ha/client 재확인 → verify"
+  ],
+  "explain": "디스크 장애와 HA 경고가 겹친 복합 상황입니다. HA 보호가 없는 상태에서 디스크를 교체하면 위험하므로 HA 인터커넥트를 먼저 복구하고, 지원 케이스를 열어 절차에 따라 교체한 뒤 RAID/HA/클라이언트까지 검증합니다."
+ },
+ {
+  "id": "E3",
+  "domain": "integrated",
+  "domains": [
+   "nutanix",
+   "lenovo"
+  ],
+  "title": "Lenovo PSU 장애와 Nutanix 서비스 영향 (복구·검증 순서)",
+  "difficulty": "상급",
+  "minutes": 40,
+  "site": "가상 현장: SIM-IDC 서울 (복합 장애 훈련)",
+  "devices": [
+   "LNV-SIM-001 (ThinkAgile HX3321, SIM-LNV-0001)",
+   "NUT-SIM-001 (ThinkAgile HX3321, SIM-NUT-0001)"
+  ],
+  "vars": {
+   "N": 0,
+   "V": 0,
+   "P": 0
+  },
+  "briefing": "NUT-SIM-001 서버의 PSU1 이 고장나 순간 전원 흔들림이 있었고, 해당 노드의 CVM 이 재기동 중이며 클러스터 데이터 보호가 낮아져 있습니다.\nXCC 하드웨어 상태와 Nutanix 상태를 비교하고, 하드웨어 복구 → 클러스터 검증 순서를 올바르게 진행하세요.",
+  "state": {
+   "psus.@P.st": "Failed",
+   "psus.@P.w": 0,
+   "fru.@P.st": "faulty",
+   "sys.redundancy": "Lost",
+   "sys.health": "Warning",
+   "xev": [
+    "2026-10-27 11:01:10 [Critical] Power Supply 1 failure detected (SIM-PSU-0001)",
+    "2026-10-27 11:01:11 [Warning] Power redundancy lost (SIM-PWR-0002)"
+   ],
+   "hx.cvm": "Starting",
+   "hx.cluster": "Warning",
+   "nodes.@N.cvm_st": "Starting",
+   "nodes.@N.cs": "서비스 기동 중 (전원 불안정으로 재합류 대기)",
+   "nodes.@N.genesis": "starting",
+   "res.node": "Warning",
+   "res.ft": 0,
+   "res.rebuild": "running",
+   "res.rebuild_pct": 50,
+   "alerts": [
+    "[WARNING] CVM 192.0.2.111 restarting after power event (가상)",
+    "[WARNING] Data resiliency degraded"
+   ],
+   "ncc": [
+    "WARN: cvm_services_status (192.0.2.111 starting)"
+   ]
+  },
+  "checks": {
+   "xcc_sum": {
+    "req": true,
+    "cat": "general"
+   },
+   "psu": {
+    "req": true,
+    "cat": "general"
+   },
+   "xcc_ev": {
+    "cat": "scope"
+   },
+   "cluster_status": {
+    "req": true,
+    "cat": "scope"
+   },
+   "hx": {
+    "cat": "scope"
+   },
+   "ft": {
+    "req": true,
+    "cat": "protect"
+   },
+   "vm_list": {
+    "req": true,
+    "cat": "impact"
+   },
+   "os": {
+    "cat": "impact"
+   }
+  },
+  "causes": [
+   {
+    "id": "psu_failed_power_event",
+    "label": "PSU1 고장과 전원 흔들림으로 CVM 재기동 → 클러스터 일시 영향",
+    "correct": true,
+    "why": "psu1 Failed, CVM Starting"
+   },
+   {
+    "id": "cvm_software",
+    "label": "CVM 소프트웨어 결함",
+    "why": "전원 이벤트와 시간상 일치합니다."
+   }
+  ],
+  "actions": [
+   {
+    "use": "replace_psu"
+   },
+   {
+    "use": "fix_pdu"
+   },
+   {
+    "use": "restart_cvm_svc"
+   },
+   {
+    "use": "reboot_host"
+   },
+   {
+    "use": "maint_other_node"
+   },
+   {
+    "use": "reboot_all_cvm"
+   },
+   {
+    "use": "hold_wait"
+   }
+  ],
+  "timeline": [
+   {
+    "when": {
+     "nodes.@N.cvm_st": "Starting",
+     "psus.@P.st": "OK"
+    },
+    "set": {
+     "nodes.@N.cvm_st": "Up",
+     "nodes.@N.cs": "모든 서비스 Up",
+     "nodes.@N.genesis": "up",
+     "hx.cvm": "Up",
+     "hx.cluster": "OK",
+     "res.node": "OK",
+     "res.ft": 1,
+     "res.rebuild": "complete",
+     "res.rebuild_pct": 100,
+     "alerts": [],
+     "ncc": []
+    },
+    "msg": "전원이 안정되어 CVM 이 재합류했고 Data Resiliency 가 회복되었습니다."
+   }
+  ],
+  "verify": [
+   {
+    "label": "PSU 교체 및 전원 이중화 복구",
+    "when": {
+     "psus.@P.st": "OK",
+     "sys.redundancy": "Redundant"
+    }
+   },
+   {
+    "label": "XCC 종합 상태 Normal",
+    "when": {
+     "sys.health": "Normal"
+    }
+   },
+   {
+    "label": "CVM/서비스 정상 (Nutanix)",
+    "when": {
+     "nodes.@N.cvm_st": "Up",
+     "nodes.@N.cs": "모든 서비스 Up"
+    }
+   },
+   {
+    "label": "Data Resiliency 정상",
+    "when": {
+     "res.node": "OK",
+     "res.ft": 1
+    }
+   },
+   {
+    "label": "애플리케이션 실제 기능 정상",
+    "when": {
+     "app.st": "ok"
+    }
+   }
+  ],
+  "post_checks": [
+   "psu",
+   "xcc_sum",
+   "cluster_status",
+   "ft",
+   "vm_list",
+   "app"
+  ],
+  "hints": [
+   "XCC 상태와 Nutanix 상태를 나란히 비교하세요.",
+   "CVM 이 재합류하지 못하는 이유는 전원이 불안정하기 때문입니다. 하드웨어 복구가 먼저입니다.",
+   "PSU 교체 → `wait` → 클러스터/데이터 보호/VM/앱 재검증."
+  ],
+  "walkthrough": [
+   "xcc summary / xcc power / xcc events",
+   "cluster status / ncli fault-tolerance / acli vm.list / hx status",
+   "approve → replace_psu → wait",
+   "XCC 와 Nutanix 양쪽 재확인 → verify"
+  ],
+  "explain": "하드웨어(PSU)와 클러스터(CVM/데이터 보호) 문제가 연결된 상황입니다. 먼저 하드웨어를 복구해 전원을 안정시키고, 이후 CVM 재합류와 Data Resiliency, VM, 애플리케이션을 순서대로 검증합니다. 재부팅이나 추가 노드 작업은 데이터 보호 복구 전에는 금지입니다."
+ },
+ {
+  "id": "E4",
+  "domain": "integrated",
+  "domains": [
+   "synology"
+  ],
+  "title": "PHP2Shell 조치 후 애플리케이션 장애 (보안 조치와 서비스 복구 분리 검증)",
+  "difficulty": "상급",
+  "minutes": 35,
+  "site": "가상 현장: SIM-IDC 서울 (복합 장애 훈련)",
+  "devices": [
+   "NAS-SIM-001 (DS923+, SIM-NAS-0001)"
+  ],
+  "vars": {},
+  "briefing": "PHP 와 Calendar 를 수정 빌드로 업데이트한 뒤 WordPress 는 502, Calendar 는 일정 조회 오류가 납니다.\n런타임/패키지 상태를 확인하고 변경 전후를 비교해 보안 조치를 유지하면서 서비스를 복구하세요. 보안 조치와 서비스 복구는 각각 검증해야 합니다.",
+  "state": {
+   "php.link_ok": false,
+   "web.ok": false,
+   "apps.wp": "error",
+   "apps.cal": "error",
+   "php.runtime": "Web Station 프로파일 PHP8.2-prod → (대상 빌드 참조 끊김)",
+   "pkghist": [
+    {
+     "time": "2026-10-27",
+     "what": "PHP8.2 8.2.34-0150 → 8.2.35-0171, Calendar 3.0.3-21400 → 3.0.4-21435 (SA-26:14 대응)"
+    }
+   ],
+   "weblog": [
+    "2026-10-27 12:01:03 GET /index.php 502 (203.0.113.40)",
+    "2026-10-27 12:02:00 [error] php-fpm profile PHP8.2-prod: runtime not found",
+    "2026-10-27 12:03:10 [error] Calendar: PHP runtime unavailable"
+   ]
+  },
+  "checks": {
+   "advisory": {
+    "req": true,
+    "cat": "general"
+   },
+   "pkghist": {
+    "req": true,
+    "cat": "general"
+   },
+   "php_pkg": {
+    "cat": "general"
+   },
+   "runtime": {
+    "req": true,
+    "cat": "scope"
+   },
+   "weblog": {
+    "req": true,
+    "cat": "scope"
+   },
+   "web_check": {
+    "req": true,
+    "cat": "impact"
+   },
+   "app_test": {
+    "req": true,
+    "cat": "impact"
+   }
+  },
+  "causes": [
+   {
+    "id": "profile_link",
+    "label": "프로파일↔PHP 패키지 연결 끊김 (WordPress/Calendar 공통 원인)",
+    "correct": true,
+    "why": "runtime not found"
+   },
+   {
+    "id": "patch_defect",
+    "label": "수정 빌드 자체의 결함",
+    "why": "연결 오류가 근거입니다."
+   }
+  ],
+  "actions": [
+   {
+    "use": "fix_profile",
+    "branches": [
+     {
+      "out": "ok",
+      "msg": "프로파일 연결을 복구했습니다. WordPress 는 돌아왔지만 Calendar 는 별도로 확인해야 합니다.",
+      "when": {
+       "php.link_ok": false
+      },
+      "set": {
+       "php.link_ok": true,
+       "web.ok": true,
+       "apps.wp": "ok",
+       "php.runtime": "Web Station 프로파일 PHP8.2-prod → PHP8.2 패키지"
+      }
+     },
+     {
+      "out": "info",
+      "msg": "프로파일 연결은 이미 정상입니다."
+     }
+    ]
+   },
+   {
+    "use": "fix_calendar_service"
+   },
+   {
+    "use": "restart_webstation"
+   },
+   {
+    "use": "rollback_php"
+   },
+   {
+    "use": "factory_reset"
+   }
+  ],
+  "verify": [
+   {
+    "label": "[보안] PHP/Calendar 수정 빌드 유지",
+    "when": {
+     "_adv_all": "ok"
+    }
+   },
+   {
+    "label": "[서비스] 프로파일 연결/웹 정상",
+    "when": {
+     "php.link_ok": true,
+     "web.ok": true
+    }
+   },
+   {
+    "label": "[서비스] WordPress 기능 정상",
+    "when": {
+     "apps.wp": "ok"
+    }
+   },
+   {
+    "label": "[서비스] Calendar 기능 정상",
+    "when": {
+     "apps.cal": "ok"
+    }
+   }
+  ],
+  "post_checks": [
+   "advisory",
+   "web_check",
+   "app_test"
+  ],
+  "hints": [
+   "`advisory compare` 로 보안 상태를, `service check web`/`app function test` 로 서비스 상태를 따로 확인하세요.",
+   "프로파일 복구 후에도 Calendar 가 남아 있을 수 있습니다.",
+   "롤백은 보안 조치를 되돌리는 마지막 수단입니다."
+  ],
+  "walkthrough": [
+   "package history show / advisory compare / php-profile show / log show web",
+   "fix_profile",
+   "app function test 로 Calendar 확인 → fix_calendar_service",
+   "advisory / web / app 재확인 → verify"
+  ],
+  "explain": "보안 패치는 정상이고 프로파일 연결 문제로 서비스가 죽었습니다. 프로파일을 복구하고 Calendar 서비스까지 개별 복구한 뒤, 보안 상태(수정 빌드 유지)와 서비스 상태(웹/앱 기능)를 각각 검증해야 합니다."
+ },
+ {
+  "id": "E5",
+  "domain": "integrated",
+  "domains": [
+   "nutanix",
+   "lenovo"
+  ],
+  "title": "정보 부족 및 상충하는 진단 결과 (무리한 조치 금지)",
+  "difficulty": "상급",
+  "minutes": 40,
+  "site": "가상 현장: SIM-IDC 서울 (복합 장애 훈련)",
+  "devices": [
+   "NUT-SIM-007 (ThinkAgile HX650 V3 CN, SIM-NUT-0007)",
+   "LNV-SIM-007 (ThinkAgile HX650 V3 CN, SIM-LNV-0007)"
+  ],
+  "vars": {
+   "N": 6,
+   "V": 0
+  },
+  "briefing": "Prism 에는 NTNX-SIM-07 이 응답 불가라는 CRITICAL 알람이 있지만 다른 화면은 정상처럼 보입니다. XCC 이벤트 로그 일부가 누락되었고 AOS 버전 표시도 서로 다릅니다.\n서로 다른 화면의 상태를 교차 확인하고, 원인이 확정되지 않으면 무리하게 조치하지 말고 추가 정보 수집이나 에스컬레이션을 선택하세요.",
+  "state": {
+   "sys.asset": "LNV-SIM-007",
+   "sys.model": "ThinkAgile HX650 V3 CN",
+   "sys.serial": "SIM-LNV-0007",
+   "xcc.ip": "192.0.2.87",
+   "sys.rack": "R02-U14",
+   "alerts": [
+    "[CRITICAL] Node NTNX-SIM-07 (192.0.2.17) unreachable (Prism 알람, 발생 03:12, 가상)",
+    "[WARNING] AOS version mismatch between Prism and node inventory (가상)"
+   ],
+   "ncc": [
+    "INFO: 일부 점검 결과가 오래됨(stale) (가상)"
+   ]
+  },
+  "commands": [
+   {
+    "cmd": "xcc events",
+    "desc": "XCC 하드웨어 이벤트 로그 (일부 누락)",
+    "tag": "xcc_ev",
+    "unverified": true,
+    "out": "[XCC 이벤트 - 가상]\n최근 6시간 로그가 누락되었습니다 (버퍼 순환/보존 기간 초과).\n이 화면만으로는 하드웨어 이상 여부를 판단할 수 없습니다."
+   },
+   {
+    "cmd": "ncli cluster info",
+    "desc": "클러스터 기본 정보 (버전 표시 불일치)",
+    "tag": "cl_info",
+    "unverified": true,
+    "out": "Cluster: {{cl.name}}\nAOS: Prism 표시 6.5.5 / 노드 인벤토리 표시 6.7.0 (불일치, 가상)\nHypervisor: {{cl.hv}}\n상태: {{cl.state}}"
+   }
+  ],
+  "checks": {
+   "cluster_status": {
+    "req": true,
+    "cat": "general"
+   },
+   "host_list": {
+    "req": true,
+    "cat": "general"
+   },
+   "alerts": {
+    "cat": "general"
+   },
+   "ping": {
+    "req": true,
+    "cat": "scope"
+   },
+   "power": {
+    "req": true,
+    "cat": "scope"
+   },
+   "xcc_ev": {
+    "req": true,
+    "cat": "scope"
+   },
+   "cl_info": {
+    "cat": "scope"
+   },
+   "ncc": {
+    "req": true,
+    "cat": "scope"
+   },
+   "vm_list": {
+    "req": true,
+    "cat": "impact"
+   },
+   "ft": {
+    "req": true,
+    "cat": "protect"
+   }
+  },
+  "causes": [
+   {
+    "id": "insufficient",
+    "label": "정보 부족/상충 - 원인 미확정 (변경 없이 추가 수집·에스컬레이션)",
+    "correct": true,
+    "why": "화면이 서로 상충하고 로그가 누락"
+   },
+   {
+    "id": "stale_alert",
+    "label": "Prism 알람 캐시/동기화 지연 (가능성)",
+    "plausible": true,
+    "why": "다른 화면은 정상이나 확정할 근거가 부족합니다."
+   },
+   {
+    "id": "transient_mgmt",
+    "label": "일시적 관리망 플랩 후 복구 (가능성)",
+    "plausible": true,
+    "why": "가능하지만 증거가 부족합니다."
+   },
+   {
+    "id": "node_down",
+    "label": "노드 7 실제 장애",
+    "why": "ping/cluster/VM 이 모두 정상입니다."
+   }
+  ],
+  "actions": [
+   {
+    "use": "reconcile"
+   },
+   {
+    "use": "collect_logs"
+   },
+   {
+    "use": "collect_service_data"
+   },
+   {
+    "use": "hold_wait"
+   },
+   {
+    "use": "reboot_host"
+   },
+   {
+    "use": "reboot_all_cvm"
+   },
+   {
+    "use": "mark_resolved"
+   },
+   {
+    "use": "restart_cvm_svc"
+   }
+  ],
+  "escalate_expected": true,
+  "on_escalate": [
+   {
+    "when": {},
+    "set": {
+     "pend.support": "opened"
+    },
+    "msg": "Nutanix/Lenovo 지원에 상충 증거와 함께 케이스를 접수했습니다(가상)."
+   }
+  ],
+  "timeline": [
+   {
+    "when": {
+     "app.st": "degraded"
+    },
+    "set": {
+     "app.st": "ok",
+     "app.detail": "ERP/DB/Web 응답 정상 (가상 테스트)"
+    },
+    "msg": "VM 재시작 완료 (불필요한 재부팅 영향 해소). 원인 미확정 상태는 그대로입니다."
+   }
+  ],
+  "verify": [
+   {
+    "label": "화면 교차 확인 기록",
+    "when": {
+     "pend.reconciled": true
+    }
+   },
+   {
+    "label": "로그/증적 수집",
+    "when": {
+     "pend.logs": true
+    }
+   },
+   {
+    "label": "지원 케이스 접수",
+    "when": {
+     "pend.support": "opened"
+    }
+   },
+   {
+    "label": "불필요한 변경 없이 서비스 정상",
+    "when": {
+     "nodes.@N.host_st": "Up",
+     "app.st": "ok"
+    }
+   }
+  ],
+  "post_checks": [],
+  "hints": [
+   "여러 화면(cluster status, ncli host ls, ping, acli vm.list, ncc, xcc events)을 모두 교차 확인하세요.",
+   "증거가 부족하면 변경하지 않고 정보를 더 모읍니다.",
+   "`reconcile` 로 결과를 기록하고 `collect_logs` 후 `escalate` 하세요."
+  ],
+  "walkthrough": [
+   "cluster status / ncli host ls / prism alerts / ping / acli vm.list / ncc / xcc events",
+   "ncli cluster info 로 버전 불일치 확인",
+   "reconcile → collect_logs → escalate",
+   "변경 없이 종료 → verify"
+  ],
+  "explain": "Prism 알람과 다른 화면이 서로 상충하고 XCC 로그가 누락되어 원인을 확정할 수 없습니다. 이때 재부팅이나 해결 처리를 하면 위험하며, 화면을 교차 확인한 뒤 변경 없이 증적을 모아 지원에 에스컬레이션하는 것이 맞습니다."
+ }
+]

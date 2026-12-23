@@ -1,0 +1,100 @@
+{
+ "asset": "NAS-SIM-001",
+ "model": "DS923+",
+ "dsm": {
+  "ver": "7.2.2-72806 Update 3 (가상)",
+  "build": "72806",
+  "fix": "3"
+ },
+ "php": {
+  "profile": "PHP 8.2",
+  "support": "지원 중(가상)",
+  "link_ok": true,
+  "pkg_status": "running",
+  "runtime": "Web Station 프로파일 PHP8.2-prod → PHP8.2 패키지",
+  "compat": "WordPress 6.4 / 설치 플러그인 PHP 8.x 호환 (가상 점검 결과)"
+ },
+ "pkgs": [
+  {
+   "name": "WebStation",
+   "ver": "4.1.0-0171",
+   "st": "running"
+  },
+  {
+   "name": "PHP8.2",
+   "ver": "8.2.35-0171",
+   "st": "running",
+   "adv": "PHP 8.2"
+  },
+  {
+   "name": "WordPress",
+   "ver": "6.4.3-0079",
+   "st": "running"
+  },
+  {
+   "name": "SynologyCalendar",
+   "ver": "3.0.4-21435",
+   "st": "running",
+   "adv": "Synology Calendar"
+  },
+  {
+   "name": "Apache2.4",
+   "ver": "2.4.58-0132",
+   "st": "running"
+  }
+ ],
+ "vhosts": [
+  {
+   "name": "blog.example.test",
+   "profile": "PHP8.2-prod",
+   "ext": "yes",
+   "app": "WordPress"
+  },
+  {
+   "name": "cal.example.test",
+   "profile": "PHP8.2-prod",
+   "ext": "no",
+   "app": "Calendar"
+  }
+ ],
+ "exposure": {
+  "external": "yes",
+  "fw": "TCP 80/443 → NAS-SIM-001 (203.0.113.10, 가상 공인 대역)",
+  "restricted": "no"
+ },
+ "web": {
+  "ok": true
+ },
+ "apps": {
+  "wp": "ok",
+  "cal": "ok"
+ },
+ "weblog": [
+  "2026-10-26 02:11:09 GET /index.php 200 (203.0.113.77)",
+  "2026-10-26 02:11:42 GET /wp-login.php 200 (203.0.113.78)"
+ ],
+ "seclog": [],
+ "integrity": {
+  "st": "ok",
+  "detail": "기준 해시와 일치 (변경 없음)"
+ },
+ "pkghist": [
+  {
+   "time": "2026-10-24",
+   "what": "PHP8.2 8.2.34-0150 → 8.2.35-0171 (SA-26:14 대응 업데이트)"
+  }
+ ],
+ "compromise": {
+  "st": "none",
+  "proc": "비정상 프로세스 없음",
+  "conn": "비정상 외부 연결 없음"
+ },
+ "evidence_preserved": false,
+ "sec_notified": false,
+ "reach": [
+  {
+   "ip": "192.0.2.10",
+   "ok": true
+  }
+ ]
+}

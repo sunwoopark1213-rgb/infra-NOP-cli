@@ -1,0 +1,1336 @@
+[
+ {
+  "id": "D1",
+  "domain": "lenovo",
+  "title": "PSU 전원 장애 (이중화 상실)",
+  "difficulty": "초급",
+  "minutes": 20,
+  "site": "가상 현장: SIM-IDC 서울 / Rack R1~R2",
+  "devices": [
+   "LNV-SIM-001 (ThinkAgile HX3321, SIM-LNV-0001)"
+  ],
+  "vars": {
+   "P": 0
+  },
+  "briefing": "XCC 에 Power Supply 1 장애와 전원 이중화 상실 이벤트가 올라왔습니다. 서버는 PSU2 로 동작 중입니다.\nPSU 별 상태/입력 전원/이중화를 확인하고 교체 필요 여부와 승인을 확인한 뒤 교체 후 전원 상태를 검증하세요.",
+  "state": {
+   "psus.0.st": "Failed",
+   "psus.0.w": 0,
+   "fru.0.st": "faulty",
+   "sys.redundancy": "Lost",
+   "sys.health": "Warning",
+   "xev": [
+    "2026-10-27 08:40:12 [Critical] Power Supply 1 failure detected (SIM-PSU-0001)",
+    "2026-10-27 08:40:13 [Warning] Power redundancy lost (SIM-PWR-0002)"
+   ]
+  },
+  "checks": {
+   "xcc_sum": {
+    "req": true,
+    "cat": "general"
+   },
+   "psu": {
+    "req": true,
+    "cat": "general"
+   },
+   "xcc_ev": {
+    "cat": "general"
+   },
+   "xcc_inv": {
+    "req": true,
+    "cat": "scope"
+   },
+   "os": {
+    "req": true,
+    "cat": "impact"
+   },
+   "maint": {
+    "cat": "scope"
+   }
+  },
+  "causes": [
+   {
+    "id": "psu_failed",
+    "label": "PSU1 자체 고장 (입력 전원은 정상)",
+    "correct": true,
+    "why": "PSU1 상태 Failed, PDU/케이블 정상"
+   },
+   {
+    "id": "cable_loose",
+    "label": "전원 케이블/PDU 문제",
+    "why": "PDU/케이블은 seated/OK 입니다."
+   }
+  ],
+  "actions": [
+   {
+    "use": "replace_psu"
+   },
+   {
+    "use": "fix_pdu"
+   },
+   {
+    "use": "reboot_server"
+   },
+   {
+    "use": "force_power_cycle"
+   },
+   {
+    "use": "collect_service_data"
+   },
+   {
+    "use": "hold_work"
+   }
+  ],
+  "verify": [
+   {
+    "label": "PSU1 정상",
+    "when": {
+     "psus.@P.st": "OK"
+    }
+   },
+   {
+    "label": "전원 이중화 복구",
+    "when": {
+     "sys.redundancy": "Redundant"
+    }
+   },
+   {
+    "label": "종합 상태 Normal",
+    "when": {
+     "sys.health": "Normal"
+    }
+   },
+   {
+    "label": "이벤트 해소",
+    "when": {
+     "xev": []
+    }
+   },
+   {
+    "label": "서버 OS 정상 (서비스 영향 없음)",
+    "when": {
+     "sys.os": "running"
+    }
+   }
+  ],
+  "post_checks": [
+   "psu",
+   "xcc_sum",
+   "xcc_ev"
+  ],
+  "hints": [
+   "`xcc power` 에서 PSU 상태와 입력 전원, PDU/케이블을 함께 보세요.",
+   "PSU 가 Failed 이고 입력이 정상이면 부품 문제입니다. 승인 후 교체합니다.",
+   "교체 후 `xcc power`/`xcc summary` 로 이중화를 다시 확인하세요."
+  ],
+  "walkthrough": [
+   "xcc summary / xcc power / xcc events / xcc inventory",
+   "os status 로 서비스 영향 확인",
+   "approve → replace_psu",
+   "xcc power / xcc summary / xcc events 재확인 → verify"
+  ],
+  "explain": "PSU1 이 Failed 이고 입력 전원/케이블은 정상이라 PSU 교체 대상입니다. 서버는 PSU2 로 동작 중이므로 이중화 상실 상태에서 작업 승인을 받고 교체한 뒤 PSU 상태, 이중화, 이벤트를 재검증합니다. 모델별 FRU/절차는 Lenovo 공식 문서 확인 대상입니다."
+ },
+ {
+  "id": "D2",
+  "domain": "lenovo",
+  "title": "팬 고장 및 냉각 이상",
+  "difficulty": "중급",
+  "minutes": 25,
+  "site": "가상 현장: SIM-IDC 서울 / Rack R1~R2",
+  "devices": [
+   "LNV-SIM-001 (ThinkAgile HX3321, SIM-LNV-0001)"
+  ],
+  "vars": {
+   "F": 2
+  },
+  "briefing": "Fan 3 장애와 CPU 온도 경고가 발생했습니다. 랙 환경은 평소와 같다고 합니다.\n팬/센서/온도 이벤트를 확인해 냉각 환경 문제와 부품 고장을 구분하고, 교체 후 온도 안정화까지 확인하세요.",
+  "state": {
+   "fans.@F.st": "Failed",
+   "fans.@F.rpm": 0,
+   "temps.inlet": 26,
+   "temps.cpu1": 78,
+   "temps.cpu2": 74,
+   "temps.state": "Warning",
+   "sys.health": "Warning",
+   "xev": [
+    "2026-10-27 09:05:01 [Critical] Fan 3 failure (SIM-FAN-0003)",
+    "2026-10-27 09:06:20 [Warning] CPU1 temperature above warning threshold (SIM-THM-0001)"
+   ]
+  },
+  "checks": {
+   "xcc_sum": {
+    "req": true,
+    "cat": "general"
+   },
+   "xcc_thermal": {
+    "req": true,
+    "cat": "general"
+   },
+   "xcc_ev": {
+    "req": true,
+    "cat": "scope"
+   },
+   "rack_env": {
+    "req": true,
+    "cat": "scope"
+   },
+   "os": {
+    "cat": "impact"
+   },
+   "xcc_inv": {
+    "cat": "scope"
+   }
+  },
+  "causes": [
+   {
+    "id": "fan_failed",
+    "label": "Fan 3 부품 고장으로 CPU 온도 상승 (랙 환경은 정상)",
+    "correct": true,
+    "why": "fan3 Failed, rack_env 정상"
+   },
+   {
+    "id": "room_cooling",
+    "label": "랙/실내 냉각 문제",
+    "why": "rack environment 는 정상입니다."
+   }
+  ],
+  "actions": [
+   {
+    "use": "replace_fan"
+   },
+   {
+    "use": "clear_airflow"
+   },
+   {
+    "use": "force_power_cycle"
+   },
+   {
+    "use": "reboot_server"
+   },
+   {
+    "use": "hold_work"
+   }
+  ],
+  "verify": [
+   {
+    "label": "Fan 3 정상",
+    "when": {
+     "fans.@F.st": "OK"
+    }
+   },
+   {
+    "label": "온도 정상 안정화",
+    "when": {
+     "temps.state": "Normal"
+    }
+   },
+   {
+    "label": "종합 상태 Normal",
+    "when": {
+     "sys.health": "Normal"
+    }
+   },
+   {
+    "label": "이벤트 해소",
+    "when": {
+     "xev": []
+    }
+   },
+   {
+    "label": "서버 OS 정상 (서비스 영향 없음)",
+    "when": {
+     "sys.os": "running"
+    }
+   }
+  ],
+  "post_checks": [
+   "xcc_thermal",
+   "xcc_sum",
+   "xcc_ev"
+  ],
+  "hints": [
+   "`xcc thermal` 과 `rack environment show` 를 비교해 부품 고장과 환경 문제를 구분하세요.",
+   "교체 후 온도는 바로 내려가지 않습니다. `wait` 로 안정화를 확인하세요.",
+   "고온에서 강제 전원 조작은 위험합니다."
+  ],
+  "walkthrough": [
+   "xcc summary / xcc thermal / xcc events / rack environment show",
+   "approve → replace_fan → wait",
+   "xcc thermal / xcc events / xcc summary 재확인 → verify"
+  ],
+  "explain": "랙 환경이 정상이고 Fan 3 만 고장이라 팬 교체가 맞습니다. 교체 후 온도 안정화와 이벤트 해소를 확인해야 완료입니다. 팬 교체의 서버 정지 필요 여부와 온도 임계값은 모델별 공식 문서 확인 대상입니다.",
+  "timeline": [
+   {
+    "when": {
+     "fans.@F.st": "OK",
+     "temps.state": "Warning"
+    },
+    "set": {
+     "temps.cpu1": 54,
+     "temps.cpu2": 52,
+     "temps.state": "Normal",
+     "xev": [],
+     "sys.health": "Normal"
+    },
+    "msg": "온도가 안정화되었습니다 (CPU1 54C)."
+   }
+  ]
+ },
+ {
+  "id": "D3",
+  "domain": "lenovo",
+  "title": "메모리 DIMM 오류",
+  "difficulty": "중급",
+  "minutes": 25,
+  "site": "가상 현장: SIM-IDC 서울 / Rack R1~R2",
+  "devices": [
+   "LNV-SIM-001 (ThinkAgile HX3321, SIM-LNV-0001)"
+  ],
+  "vars": {
+   "M": 2
+  },
+  "briefing": "DIMM 3 에서 복구 불가능한 메모리 오류가 보고되었고 인식 메모리가 줄었습니다.\nDIMM 슬롯/오류 유형/반복 여부/메모리 용량을 확인하고 교체 필요성과 승인을 확인한 뒤 교체 후 메모리 상태를 검증하세요.",
+  "state": {
+   "dimms.@M.st": "Failed",
+   "dimms.@M.ce": 128,
+   "dimms.@M.gb": 0,
+   "sys.mem_total": 224,
+   "sys.health": "Warning",
+   "xev": [
+    "2026-10-27 07:31:44 [Critical] DIMM 3 uncorrectable memory error (SIM-MEM-0003)",
+    "2026-10-27 07:31:46 [Warning] Memory capacity reduced: 256GB -> 224GB"
+   ]
+  },
+  "checks": {
+   "xcc_sum": {
+    "req": true,
+    "cat": "general"
+   },
+   "xcc_ev": {
+    "req": true,
+    "cat": "general"
+   },
+   "mem": {
+    "req": true,
+    "cat": "scope"
+   },
+   "xcc_inv": {
+    "cat": "scope"
+   },
+   "os": {
+    "req": true,
+    "cat": "impact"
+   },
+   "xcc_cpu": {
+    "cat": "scope"
+   }
+  },
+  "causes": [
+   {
+    "id": "dimm_failed",
+    "label": "DIMM 3 불량 (반복 오류, 용량 감소)",
+    "correct": true,
+    "why": "DIMM 3 Failed, 메모리 224GB"
+   },
+   {
+    "id": "cpu_fault",
+    "label": "CPU/보드 이상",
+    "why": "CPU 상태 OK, 오류는 DIMM 3 에 한정됩니다."
+   }
+  ],
+  "actions": [
+   {
+    "use": "replace_dimm"
+   },
+   {
+    "use": "replace_board"
+   },
+   {
+    "use": "replace_cpu"
+   },
+   {
+    "use": "reboot_server"
+   },
+   {
+    "use": "collect_service_data"
+   },
+   {
+    "use": "hold_work"
+   }
+  ],
+  "verify": [
+   {
+    "label": "DIMM 3 정상",
+    "when": {
+     "dimms.@M.st": "OK"
+    }
+   },
+   {
+    "label": "메모리 256GB 인식",
+    "when": {
+     "sys.mem_total": 256
+    }
+   },
+   {
+    "label": "종합 상태 Normal",
+    "when": {
+     "sys.health": "Normal"
+    }
+   },
+   {
+    "label": "이벤트 해소",
+    "when": {
+     "xev": []
+    }
+   },
+   {
+    "label": "서버 OS 정상 (서비스 영향 없음)",
+    "when": {
+     "sys.os": "running"
+    }
+   }
+  ],
+  "post_checks": [
+   "mem",
+   "xcc_sum",
+   "xcc_ev"
+  ],
+  "hints": [
+   "`xcc memory` 에서 오류 슬롯과 오류 횟수를 확인하세요.",
+   "CPU 상태도 확인해 슬롯 문제인지 구분하세요.",
+   "교체 후 총 메모리와 이벤트를 다시 확인합니다."
+  ],
+  "walkthrough": [
+   "xcc summary / xcc events / xcc memory / xcc cpu",
+   "os status",
+   "approve → replace_dimm",
+   "xcc memory / xcc summary / xcc events 재확인 → verify"
+  ],
+  "explain": "오류가 DIMM 3 슬롯에 한정되고 CPU 는 정상이라 DIMM 교체가 적절합니다. 교체 후 용량(256GB), 오류 횟수, 이벤트 해소를 확인합니다. 보드/CPU 임의 교체는 금지입니다. 교체 절차는 모델별 공식 문서 확인 대상입니다."
+ },
+ {
+  "id": "D4",
+  "domain": "lenovo",
+  "title": "디스크 및 RAID 장애",
+  "difficulty": "상급",
+  "minutes": 30,
+  "site": "가상 현장: SIM-IDC 서울 / Rack R1~R2",
+  "devices": [
+   "LNV-SIM-001 (ThinkAgile HX3321, SIM-LNV-0001)"
+  ],
+  "vars": {
+   "R": 2
+  },
+  "briefing": "드라이브 슬롯 2 장애로 RAID 가 Degraded 입니다. 서버는 서비스 중입니다.\n슬롯/RAID/데이터 보호 상태를 확인하고, 정상 드라이브를 건드리지 않도록 슬롯을 확인한 뒤 교체하고 RAID 재구축 완료까지 검증하세요.",
+  "state": {
+   "drives.@R.st": "Failed",
+   "raid.state": "Degraded",
+   "sys.health": "Warning",
+   "xev": [
+    "2026-10-27 09:20:05 [Critical] Drive 2 failure (SIM-DRV-0002)",
+    "2026-10-27 09:20:06 [Warning] RAID 10 degraded (SIM-RAID-0001)"
+   ]
+  },
+  "checks": {
+   "xcc_sum": {
+    "req": true,
+    "cat": "general"
+   },
+   "xcc_ev": {
+    "cat": "general"
+   },
+   "stor": {
+    "req": true,
+    "cat": "protect"
+   },
+   "xcc_inv": {
+    "req": true,
+    "cat": "scope"
+   },
+   "os": {
+    "req": true,
+    "cat": "impact"
+   }
+  },
+  "causes": [
+   {
+    "id": "drive_failed",
+    "label": "슬롯 2 드라이브 장애로 RAID 10 degraded (나머지는 정상)",
+    "correct": true,
+    "why": "slot2 Failed, 나머지 OK"
+   }
+  ],
+  "actions": [
+   {
+    "use": "replace_drive"
+   },
+   {
+    "use": "pull_healthy_drive"
+   },
+   {
+    "use": "reboot_server"
+   },
+   {
+    "use": "force_power_cycle"
+   },
+   {
+    "use": "hold_work"
+   }
+  ],
+  "verify": [
+   {
+    "label": "슬롯 2 드라이브 정상",
+    "when": {
+     "drives.@R.st": "OK"
+    }
+   },
+   {
+    "label": "RAID Optimal (재구축 완료)",
+    "when": {
+     "raid.state": "Optimal"
+    }
+   },
+   {
+    "label": "종합 상태 Normal",
+    "when": {
+     "sys.health": "Normal"
+    }
+   },
+   {
+    "label": "이벤트 해소",
+    "when": {
+     "xev": []
+    }
+   },
+   {
+    "label": "서버 OS 정상 (서비스 영향 없음)",
+    "when": {
+     "sys.os": "running"
+    }
+   }
+  ],
+  "post_checks": [
+   "stor",
+   "xcc_sum"
+  ],
+  "hints": [
+   "`xcc storage` 에서 어느 슬롯이 Failed 인지 정확히 확인하세요.",
+   "교체 후 RAID 는 Rebuilding 입니다. `wait` 로 완료를 확인하세요.",
+   "재구축 중 정상 드라이브를 제거하면 안 됩니다."
+  ],
+  "walkthrough": [
+   "xcc summary / xcc storage / xcc inventory",
+   "os status",
+   "approve → replace_drive → wait",
+   "xcc storage / xcc summary 재확인 → verify"
+  ],
+  "explain": "Failed 슬롯(2)만 교체해야 하며 degraded 상태에서 정상 드라이브 제거는 데이터 손실 위험입니다. 교체 후 재구축이 끝나 RAID 가 Optimal 이 될 때까지 확인해야 복구 완료입니다. 컨트롤러별 절차는 공식 문서 확인 대상입니다.",
+  "timeline": [
+   {
+    "when": {
+     "raid.state": "Rebuilding",
+     "raid.pct": 20
+    },
+    "set": {
+     "raid.pct": 70
+    },
+    "msg": "RAID 재구축 70%"
+   },
+   {
+    "when": {
+     "raid.state": "Rebuilding",
+     "raid.pct": 70
+    },
+    "set": {
+     "raid.state": "Optimal",
+     "raid.rebuild": "none",
+     "raid.pct": 100,
+     "xev": [],
+     "sys.health": "Normal"
+    },
+    "msg": "RAID 재구축 완료 (Optimal)"
+   }
+  ]
+ },
+ {
+  "id": "D5",
+  "domain": "lenovo",
+  "title": "NIC 링크 다운",
+  "difficulty": "중급",
+  "minutes": 25,
+  "site": "가상 현장: SIM-IDC 서울 / Rack R1~R2",
+  "devices": [
+   "LNV-SIM-001 (ThinkAgile HX3321, SIM-LNV-0001)"
+  ],
+  "vars": {
+   "I": 1
+  },
+  "briefing": "서비스 네트워크 포트 NIC1-P2 가 링크 다운이라는 알람이 있습니다. 관리 네트워크(XCC)는 정상입니다.\nNIC/케이블/트랜시버/스위치 포트/VLAN 을 확인해 원인을 구분하고 링크 복구 후 통신을 검증하세요.",
+  "state": {
+   "nics.@I.link": "Down",
+   "nics.@I.sfp": "cable fault(가상)",
+   "sw.state": "notconnect",
+   "sys.health": "Warning",
+   "xev": [
+    "2026-10-27 08:15:30 [Warning] NIC1-P2 link down (SIM-NIC-0002)"
+   ]
+  },
+  "checks": {
+   "xcc_sum": {
+    "cat": "general"
+   },
+   "xcc_net": {
+    "req": true,
+    "cat": "general"
+   },
+   "lsw": {
+    "req": true,
+    "cat": "scope"
+   },
+   "xcc_cfg": {
+    "req": true,
+    "cat": "scope"
+   },
+   "xcc_ev": {
+    "cat": "scope"
+   },
+   "os": {
+    "req": true,
+    "cat": "impact"
+   }
+  },
+  "causes": [
+   {
+    "id": "cable_fault",
+    "label": "서비스 포트의 케이블/트랜시버 불량 (NIC/스위치 설정은 정상)",
+    "correct": true,
+    "why": "sw 상태 notconnect, 케이블 fault"
+   },
+   {
+    "id": "nic_hw",
+    "label": "NIC 카드 고장",
+    "why": "다른 포트와 관리 포트는 정상입니다."
+   },
+   {
+    "id": "switch_config",
+    "label": "스위치 포트 설정/VLAN 문제",
+    "why": "포트 admin 은 up 이고 VLAN 은 정상입니다."
+   }
+  ],
+  "actions": [
+   {
+    "use": "replace_cable"
+   },
+   {
+    "use": "fix_sw_port"
+   },
+   {
+    "use": "replace_nic"
+   },
+   {
+    "use": "reboot_server"
+   },
+   {
+    "use": "hold_work"
+   }
+  ],
+  "verify": [
+   {
+    "label": "NIC1-P2 링크 Up",
+    "when": {
+     "nics.@I.link": "Up"
+    }
+   },
+   {
+    "label": "스위치 포트 정상",
+    "when": {
+     "sw.state": "up",
+     "sw.vlan": 100
+    }
+   },
+   {
+    "label": "종합 상태 Normal",
+    "when": {
+     "sys.health": "Normal"
+    }
+   },
+   {
+    "label": "서버 OS 정상 (서비스 영향 없음)",
+    "when": {
+     "sys.os": "running"
+    }
+   }
+  ],
+  "post_checks": [
+   "xcc_net",
+   "lsw",
+   "xcc_cfg"
+  ],
+  "hints": [
+   "`xcc network` 로 포트별 용도(관리/서비스)와 케이블 상태를 보세요.",
+   "`server switch port show` 가 notconnect 이면 물리 링크 문제입니다.",
+   "케이블 교체 후 링크/스위치 상태를 재확인하세요."
+  ],
+  "walkthrough": [
+   "xcc network / server switch port show / xcc config show",
+   "os status",
+   "approve → replace_cable",
+   "xcc network / server switch port show 재확인 → verify"
+  ],
+  "explain": "관리 포트는 정상이고 서비스 포트만 링크 다운이며 스위치 포트가 notconnect 이므로 케이블/트랜시버가 원인입니다. NIC 교체나 재부팅은 근거가 없습니다. 교체 후 링크, 스위치 포트/VLAN, 통신을 검증합니다."
+ },
+ {
+  "id": "D6",
+  "domain": "lenovo",
+  "title": "CPU/시스템 보드 이상 (임의 교체 금지, 지원 절차)",
+  "difficulty": "상급",
+  "minutes": 30,
+  "site": "가상 현장: SIM-IDC 서울 / Rack R1~R2",
+  "devices": [
+   "LNV-SIM-001 (ThinkAgile HX3321, SIM-LNV-0001)"
+  ],
+  "vars": {},
+  "briefing": "CPU1 머신체크(MCE) 이벤트가 24시간 내 3회 반복되었습니다. 서버는 아직 서비스 중입니다.\n이벤트와 센서를 확인해 반복 여부와 영향 범위를 판단하고, 임의 교체 대신 공식 지원 절차를 따르세요.",
+  "state": {
+   "cpu.st": "Warning",
+   "cpu.mce": 3,
+   "cpu.detail": "CPU1 repeated machine check events (24h 내 3회, 가상)",
+   "sys.health": "Warning",
+   "xev": [
+    "2026-10-27 04:10:11 [Warning] CPU1 machine check error (SIM-CPU-0001) x3"
+   ]
+  },
+  "checks": {
+   "xcc_sum": {
+    "req": true,
+    "cat": "general"
+   },
+   "xcc_ev": {
+    "req": true,
+    "cat": "general"
+   },
+   "xcc_cpu": {
+    "req": true,
+    "cat": "scope"
+   },
+   "xcc_thermal": {
+    "req": true,
+    "cat": "scope"
+   },
+   "xcc_inv": {
+    "cat": "scope"
+   },
+   "os": {
+    "req": true,
+    "cat": "impact"
+   }
+  },
+  "causes": [
+   {
+    "id": "cpu_repeat",
+    "label": "CPU1 반복 오류 - 원인 미확정, 제조사 지원 절차 필요",
+    "correct": true,
+    "why": "반복 MCE, 온도/메모리는 정상"
+   },
+   {
+    "id": "thermal",
+    "label": "과열이 원인",
+    "why": "온도는 정상입니다."
+   },
+   {
+    "id": "replace_now",
+    "label": "CPU 를 즉시 교체",
+    "why": "근거 없는 교체입니다."
+   }
+  ],
+  "actions": [
+   {
+    "use": "collect_service_data"
+   },
+   {
+    "use": "replace_cpu"
+   },
+   {
+    "use": "replace_board"
+   },
+   {
+    "use": "reboot_server"
+   },
+   {
+    "use": "hold_work"
+   }
+  ],
+  "verify": [
+   {
+    "label": "서비스 데이터 수집(증적)",
+    "when": {
+     "svcdata": true
+    }
+   },
+   {
+    "label": "제조사 지원 요청 접수",
+    "when": {
+     "support": true
+    }
+   },
+   {
+    "label": "임의 교체 없이 서비스 유지",
+    "when": {
+     "sys.os": "running"
+    }
+   }
+  ],
+  "post_checks": [],
+  "hints": [
+   "`xcc cpu` 로 반복 횟수와 상세를 보고 `xcc thermal` 로 과열 여부도 확인하세요.",
+   "임의 교체 대신 서비스 데이터를 수집하세요.",
+   "`collect_service_data` 후 `escalate` 로 지원을 요청합니다."
+  ],
+  "walkthrough": [
+   "xcc summary / xcc events / xcc cpu / xcc thermal",
+   "os status",
+   "collect_service_data → escalate",
+   "임의 교체 없이 종료 → verify"
+  ],
+  "explain": "CPU/보드 이상은 반복 여부와 센서 확인 후에도 원인이 확정되지 않으므로 임의 교체가 아니라 서비스 데이터 수집과 제조사 지원 요청이 적절합니다. 교체 판단은 공식 지원 절차에 따릅니다.",
+  "escalate_expected": true,
+  "on_escalate": [
+   {
+    "when": {},
+    "set": {
+     "support": true
+    },
+    "msg": "Lenovo 기술지원에 케이스를 접수했습니다(가상). 서비스 데이터를 첨부하세요."
+   }
+  ]
+ },
+ {
+  "id": "D7",
+  "domain": "lenovo",
+  "title": "과열 및 온도 경고 (작업 중단 판단)",
+  "difficulty": "중급",
+  "minutes": 25,
+  "site": "가상 현장: SIM-IDC 서울 / Rack R1~R2",
+  "devices": [
+   "LNV-SIM-001 (ThinkAgile HX3321, SIM-LNV-0001)"
+  ],
+  "vars": {},
+  "briefing": "서버 입구 온도가 치명 임계에 도달했다는 경고가 있습니다. 팬은 최대 속도로 동작 중입니다. 오늘 랙 정리 작업이 있었습니다.\n온도/팬/랙 환경을 확인해 위험 수준과 작업 중단 필요성을 판단하고, 원인 제거 후 온도 안정화를 확인하세요.",
+  "state": {
+   "temps.inlet": 41,
+   "temps.cpu1": 88,
+   "temps.cpu2": 85,
+   "temps.state": "Critical",
+   "env.aisle": "열기 재유입(가상)",
+   "env.rack_temp": 38,
+   "env.cooling": "저하(랙 전면 장애물)",
+   "env.blanking": "누락(3U 개방)",
+   "sys.health": "Critical",
+   "xev": [
+    "2026-10-27 10:02:15 [Critical] Inlet temperature critical (SIM-THM-0007)",
+    "2026-10-27 10:02:20 [Warning] All fans at maximum speed (SIM-FAN-0100)"
+   ]
+  },
+  "checks": {
+   "xcc_sum": {
+    "req": true,
+    "cat": "general"
+   },
+   "xcc_thermal": {
+    "req": true,
+    "cat": "general"
+   },
+   "rack_env": {
+    "req": true,
+    "cat": "scope"
+   },
+   "xcc_ev": {
+    "cat": "scope"
+   },
+   "os": {
+    "req": true,
+    "cat": "impact"
+   }
+  },
+  "causes": [
+   {
+    "id": "airflow_blocked",
+    "label": "랙 흡기 장애물/블랭킹 패널 누락으로 인한 과열 (팬/부품은 정상)",
+    "correct": true,
+    "why": "팬 정상, 랙 환경 이상"
+   },
+   {
+    "id": "fan_failed",
+    "label": "팬 고장",
+    "why": "모든 팬이 동작 중입니다."
+   }
+  ],
+  "actions": [
+   {
+    "use": "clear_airflow"
+   },
+   {
+    "use": "hold_work"
+   },
+   {
+    "use": "replace_fan",
+    "vars": {
+     "F": 0
+    }
+   },
+   {
+    "use": "force_power_cycle"
+   },
+   {
+    "use": "reboot_server"
+   }
+  ],
+  "verify": [
+   {
+    "label": "랙 환경(냉각) 정상",
+    "when": {
+     "env.cooling": "정상"
+    }
+   },
+   {
+    "label": "온도 정상 안정화",
+    "when": {
+     "temps.state": "Normal"
+    }
+   },
+   {
+    "label": "종합 상태 Normal",
+    "when": {
+     "sys.health": "Normal"
+    }
+   },
+   {
+    "label": "이벤트 해소",
+    "when": {
+     "xev": []
+    }
+   },
+   {
+    "label": "서버 OS 정상 (서비스 영향 없음)",
+    "when": {
+     "sys.os": "running"
+    }
+   }
+  ],
+  "post_checks": [
+   "xcc_thermal",
+   "xcc_sum",
+   "rack_env"
+  ],
+  "hints": [
+   "팬이 모두 정상이라면 환경을 보세요: `rack environment show`.",
+   "고온에서는 추가 변경 작업을 중단(`hold_work`)하는 것이 안전합니다.",
+   "원인 제거 후 `wait` 로 온도 안정화를 확인하세요."
+  ],
+  "walkthrough": [
+   "xcc summary / xcc thermal / rack environment show",
+   "hold_work(추가 작업 중단) → clear_airflow → wait",
+   "xcc thermal / xcc summary / xcc events 재확인 → verify"
+  ],
+  "explain": "팬과 부품이 정상인데 랙 흡기 장애물과 블랭킹 패널 누락으로 고온이 발생했습니다. 위험 구간에서는 추가 작업을 멈추고 원인을 제거한 뒤 온도 안정화를 확인합니다. 강제 전원 조작은 금지입니다.",
+  "timeline": [
+   {
+    "when": {
+     "env.cooling": "정상",
+     "temps.state": "Critical"
+    },
+    "set": {
+     "temps.inlet": 25,
+     "temps.cpu1": 55,
+     "temps.cpu2": 52,
+     "temps.state": "Normal",
+     "xev": [],
+     "sys.health": "Normal"
+    },
+    "msg": "온도가 안정화되었습니다 (입구 25C)."
+   }
+  ]
+ },
+ {
+  "id": "D8",
+  "domain": "lenovo",
+  "title": "펌웨어 불일치 및 업데이트 실패 (실제 업데이트 아님)",
+  "difficulty": "상급",
+  "minutes": 35,
+  "site": "가상 현장: SIM-IDC 서울 / Rack R1~R2",
+  "devices": [
+   "LNV-SIM-001 (ThinkAgile HX3321, SIM-LNV-0001)"
+  ],
+  "vars": {},
+  "briefing": "펌웨어 번들 업데이트가 실패했고 현재 번들과 대상 번들이 불일치합니다. 선행 요건 오류 코드가 보입니다.\n현재 버전/대상 모델/호환성을 확인하고 변경 승인과 작업 전 상태 기록 후 실패 원인을 분석해 재시도 여부를 판단하세요. (이 프로그램은 실제 업데이트를 수행하지 않습니다.)",
+  "state": {
+   "fw.fail": "update_failed: 선행 UEFI 2.20 필요 (가상 코드 SIM-FW-0042)",
+   "fw.prereq": "미적용",
+   "fw.pkg": "미확정",
+   "fw.tries": 0,
+   "sys.health": "Warning",
+   "xev": [
+    "2026-10-27 06:00:41 [Warning] Firmware update failed: prerequisite not met (SIM-FW-0042)"
+   ]
+  },
+  "checks": {
+   "xcc_sum": {
+    "cat": "general"
+   },
+   "xcc_fw": {
+    "req": true,
+    "cat": "general"
+   },
+   "xcc_inv": {
+    "req": true,
+    "cat": "scope"
+   },
+   "xcc_ev": {
+    "req": true,
+    "cat": "scope"
+   },
+   "maint": {
+    "req": true,
+    "cat": "general"
+   },
+   "os": {
+    "req": true,
+    "cat": "impact"
+   }
+  },
+  "causes": [
+   {
+    "id": "prereq_missing",
+    "label": "선행 요건(UEFI) 미충족으로 번들 업데이트 실패",
+    "correct": true,
+    "why": "오류 코드 SIM-FW-0042: prerequisite"
+   },
+   {
+    "id": "hw_fault",
+    "label": "하드웨어 고장",
+    "why": "하드웨어 이벤트가 없습니다."
+   }
+  ],
+  "actions": [
+   {
+    "use": "check_compat"
+   },
+   {
+    "use": "apply_prereq_fw"
+   },
+   {
+    "use": "retry_fw"
+   },
+   {
+    "use": "flash_random_fw"
+   },
+   {
+    "use": "reboot_server"
+   },
+   {
+    "use": "collect_service_data"
+   },
+   {
+    "use": "hold_work"
+   }
+  ],
+  "verify": [
+   {
+    "label": "호환성/선행 요건 확인 기록",
+    "when": {
+     "fw.prereq": "적용 완료(가상)",
+     "fw.pkg": "호환 확인됨(공식 문서 기준 확인 필요 - 가상 기록)"
+    }
+   },
+   {
+    "label": "번들이 대상 버전과 일치",
+    "when": {
+     "fw.bundle": "HX-SIM-2026.12"
+    }
+   },
+   {
+    "label": "업데이트 오류 해소",
+    "when": {
+     "fw.fail": "none"
+    }
+   },
+   {
+    "label": "종합 상태 Normal",
+    "when": {
+     "sys.health": "Normal"
+    }
+   },
+   {
+    "label": "서버 OS 정상 (서비스 영향 없음)",
+    "when": {
+     "sys.os": "running"
+    }
+   }
+  ],
+  "post_checks": [
+   "xcc_fw",
+   "xcc_sum"
+  ],
+  "hints": [
+   "`xcc firmware` 의 오류 코드와 선행 요건을 읽으세요.",
+   "호환성 확인 → 선행 요건 → 재시도 순서입니다. 요건 확인 없이 반복하면 실패합니다.",
+   "재시도가 2회 실패하면 제조사 지원이 필요합니다."
+  ],
+  "walkthrough": [
+   "xcc firmware / xcc inventory / xcc events / maintenance status",
+   "approve → check_compat → apply_prereq_fw → retry_fw",
+   "xcc firmware / xcc summary 재확인 → verify"
+  ],
+  "explain": "선행 요건(UEFI 2.20) 미충족으로 실패했으므로 호환성과 선행 요건을 확인·적용한 뒤 재시도해야 합니다. 확인 없는 재시도는 반복 실패하며 2회 실패 시 제조사 지원이 필요합니다. 실제 번들/순서는 Lenovo 공식 문서 확인 대상이며 이 프로그램은 업데이트를 수행하지 않습니다."
+ },
+ {
+  "id": "D9",
+  "domain": "lenovo",
+  "title": "XCC 접속 불가 (IP 충돌 vs 네트워크 vs OS)",
+  "difficulty": "중급",
+  "minutes": 25,
+  "site": "가상 현장: SIM-IDC 서울 / Rack R1~R2",
+  "devices": [
+   "LNV-SIM-001 (ThinkAgile HX3321, SIM-LNV-0001)"
+  ],
+  "vars": {},
+  "briefing": "XCC 웹 화면과 ping 이 응답하지 않습니다. 서버 OS 는 정상 서비스 중이라고 합니다.\nXCC 전원/관리 IP/VLAN/스위치 링크/IP 충돌을 구분해 접근을 복구하고, 복구 후 이벤트 로그를 확인하세요. 서버 재부팅은 필요하지 않을 수 있습니다.",
+  "state": {
+   "xcc.reachable": false,
+   "arp.conflict": "conflict",
+   "arp.detail": "192.0.2.81 → 02:00:00:00:00:99 (다른 장비 MAC 과 충돌, 가상)"
+  },
+  "checks": {
+   "ping": {
+    "req": true,
+    "cat": "general"
+   },
+   "xcc_cfg": {
+    "req": true,
+    "cat": "general"
+   },
+   "lsw": {
+    "req": true,
+    "cat": "scope"
+   },
+   "ipam": {
+    "req": true,
+    "cat": "scope"
+   },
+   "os": {
+    "req": true,
+    "cat": "impact"
+   },
+   "xcc_ev": {
+    "cat": "scope"
+   }
+  },
+  "causes": [
+   {
+    "id": "ip_conflict",
+    "label": "관리 IP 충돌로 XCC 접속 불가 (OS/스위치 정상)",
+    "correct": true,
+    "why": "ARP 충돌, 스위치 정상, OS running"
+   },
+   {
+    "id": "xcc_dead",
+    "label": "XCC 하드웨어 고장",
+    "why": "충돌이 확인됩니다."
+   },
+   {
+    "id": "os_down",
+    "label": "서버 OS 장애",
+    "why": "OS 는 running 입니다."
+   }
+  ],
+  "actions": [
+   {
+    "use": "reset_xcc_ip"
+   },
+   {
+    "use": "fix_sw_port",
+    "vars": {
+     "I": 2
+    }
+   },
+   {
+    "use": "reboot_server"
+   },
+   {
+    "use": "force_power_cycle"
+   },
+   {
+    "use": "hold_work"
+   }
+  ],
+  "verify": [
+   {
+    "label": "XCC 도달 가능",
+    "when": {
+     "xcc.reachable": true
+    }
+   },
+   {
+    "label": "IP 충돌 해소",
+    "when": {
+     "arp.conflict": "none"
+    }
+   },
+   {
+    "label": "서버 OS 정상 (서비스 영향 없음)",
+    "when": {
+     "sys.os": "running"
+    }
+   }
+  ],
+  "post_checks": [
+   "ping",
+   "xcc_ev"
+  ],
+  "hints": [
+   "`ping 192.0.2.81`, `server switch port show`, `ipam check`, `os status` 를 비교하세요.",
+   "OS 가 정상이면 서버 재부팅은 불필요합니다.",
+   "복구 후에는 `xcc events` 로 로그를 확인합니다."
+  ],
+  "walkthrough": [
+   "xcc config show / ping 192.0.2.81 / server switch port show / ipam check / os status",
+   "approve → reset_xcc_ip",
+   "ping / xcc events 재확인 → verify"
+  ],
+  "explain": "스위치 포트와 OS 가 정상이고 IP 충돌이 확인되므로 IP 충돌 해소가 정답입니다. 서버 재부팅이나 XCC 하드웨어 교체는 근거가 없습니다. 접근 복구 후 XCC 이벤트 로그를 확인하는 것까지 해야 완료입니다."
+ },
+ {
+  "id": "D10",
+  "domain": "lenovo",
+  "title": "FRU 교체 후 검증 (부품 인식 정상, 경고 잔존)",
+  "difficulty": "상급",
+  "minutes": 30,
+  "site": "가상 현장: SIM-IDC 서울 / Rack R1~R2",
+  "devices": [
+   "LNV-SIM-001 (ThinkAgile HX3321, SIM-LNV-0001)"
+  ],
+  "vars": {
+   "P": 1
+  },
+  "briefing": "PSU2 를 교체했고 새 PSU 가 인식되지만 전원 이중화 경고가 계속 남아 있습니다.\n교체 대상/슬롯, 부품 인식, 센서/이벤트, 이중화, OS/서비스 영향을 작업 전후로 비교(`compare`)하며 검증하세요.",
+  "state": {
+   "psus.@P.st": "OK",
+   "psus.@P.input": "AC 입력 없음(케이블 미결합)",
+   "psus.@P.w": 0,
+   "pdu.cable2": "loose",
+   "fru.@P.st": "replaced",
+   "sys.redundancy": "Lost",
+   "sys.health": "Warning",
+   "xev": [
+    "2026-10-27 10:30:02 [Info] PSU2 replaced, new FRU detected (SIM-FRU-0102)",
+    "2026-10-27 10:30:05 [Warning] Power redundancy lost (SIM-PWR-0002)"
+   ]
+  },
+  "checks": {
+   "xcc_sum": {
+    "req": true,
+    "cat": "general"
+   },
+   "psu": {
+    "req": true,
+    "cat": "general"
+   },
+   "xcc_inv": {
+    "req": true,
+    "cat": "scope"
+   },
+   "xcc_ev": {
+    "req": true,
+    "cat": "scope"
+   },
+   "os": {
+    "req": true,
+    "cat": "impact"
+   },
+   "hx": {
+    "cat": "impact"
+   }
+  },
+  "causes": [
+   {
+    "id": "cable_not_seated",
+    "label": "새 PSU 는 정상이나 전원 케이블 결합 불량으로 이중화 상실",
+    "correct": true,
+    "why": "PSU 상태 OK, 입력 없음, 케이블 loose"
+   },
+   {
+    "id": "new_psu_bad",
+    "label": "새 PSU 불량",
+    "why": "상태 OK 이며 입력 전원만 없습니다."
+   }
+  ],
+  "actions": [
+   {
+    "use": "fix_pdu"
+   },
+   {
+    "use": "ack_events"
+   },
+   {
+    "use": "replace_psu"
+   },
+   {
+    "use": "reboot_server"
+   },
+   {
+    "use": "hold_work"
+   }
+  ],
+  "verify": [
+   {
+    "label": "PSU2 입력 전원 정상",
+    "when": {
+     "psus.@P.input": "AC 220V OK",
+     "pdu.cable2": "seated"
+    }
+   },
+   {
+    "label": "전원 이중화 복구",
+    "when": {
+     "sys.redundancy": "Redundant"
+    }
+   },
+   {
+    "label": "종합 상태 Normal",
+    "when": {
+     "sys.health": "Normal"
+    }
+   },
+   {
+    "label": "이벤트 해소",
+    "when": {
+     "xev": []
+    }
+   },
+   {
+    "label": "서버 OS 정상 (서비스 영향 없음)",
+    "when": {
+     "sys.os": "running"
+    }
+   }
+  ],
+  "post_checks": [
+   "psu",
+   "xcc_sum",
+   "xcc_ev",
+   "xcc_inv"
+  ],
+  "hints": [
+   "PSU 상태는 OK 인데 입력이 없습니다. 부품인가 케이블인가요?",
+   "원인 해소 전에 이벤트를 해제하면 경고가 은폐됩니다.",
+   "`compare` 로 작업 전후를 비교하고 `xcc power`/`xcc summary` 를 다시 확인하세요."
+  ],
+  "walkthrough": [
+   "xcc summary / xcc power / xcc inventory / xcc events / os status",
+   "approve → fix_pdu → ack_events",
+   "xcc power / xcc summary / xcc events / xcc inventory 재확인, compare → verify"
+  ],
+  "explain": "새 PSU 는 정상 인식되었지만 전원 케이블이 제대로 결합되지 않아 입력이 없고 이중화가 복구되지 않았습니다. 부품 교체 후에는 인식 여부뿐 아니라 입력 전원, 이중화, 이벤트, 서비스 영향을 작업 전후로 비교 검증해야 합니다."
+ }
+]

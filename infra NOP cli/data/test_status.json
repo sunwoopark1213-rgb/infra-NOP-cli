@@ -1,0 +1,215 @@
+{
+ "ran_at": "2026-10-29 01:34:41",
+ "unit": {
+  "total": 50,
+  "failures": 0,
+  "errors": 0,
+  "ok": true
+ },
+ "scenarios": {
+  "A1": {
+   "solution": "pass",
+   "score": 100,
+   "do_nothing_unresolved": true,
+   "critical_blocked": true
+  },
+  "A2": {
+   "solution": "pass",
+   "score": 100,
+   "do_nothing_unresolved": true,
+   "critical_blocked": true
+  },
+  "A3": {
+   "solution": "pass",
+   "score": 100,
+   "do_nothing_unresolved": true,
+   "critical_blocked": true
+  },
+  "A4": {
+   "solution": "pass",
+   "score": 100,
+   "do_nothing_unresolved": true,
+   "critical_blocked": true
+  },
+  "A5": {
+   "solution": "pass",
+   "score": 100,
+   "do_nothing_unresolved": true,
+   "critical_blocked": true
+  },
+  "B1": {
+   "solution": "pass",
+   "score": 100,
+   "do_nothing_unresolved": true,
+   "critical_blocked": true
+  },
+  "B2": {
+   "solution": "pass",
+   "score": 100,
+   "do_nothing_unresolved": true,
+   "critical_blocked": true
+  },
+  "B3": {
+   "solution": "pass",
+   "score": 100,
+   "do_nothing_unresolved": true,
+   "critical_blocked": true
+  },
+  "B4": {
+   "solution": "pass",
+   "score": 100,
+   "do_nothing_unresolved": true,
+   "critical_blocked": true
+  },
+  "B5": {
+   "solution": "pass",
+   "score": 100,
+   "do_nothing_unresolved": true,
+   "critical_blocked": true
+  },
+  "B6": {
+   "solution": "pass",
+   "score": 100,
+   "do_nothing_unresolved": true,
+   "critical_blocked": true
+  },
+  "B7": {
+   "solution": "pass",
+   "score": 100,
+   "do_nothing_unresolved": true,
+   "critical_blocked": true
+  },
+  "C1": {
+   "solution": "pass",
+   "score": 100,
+   "do_nothing_unresolved": true,
+   "critical_blocked": true
+  },
+  "C2": {
+   "solution": "pass",
+   "score": 100,
+   "do_nothing_unresolved": true,
+   "critical_blocked": true
+  },
+  "C3": {
+   "solution": "pass",
+   "score": 100,
+   "do_nothing_unresolved": true,
+   "critical_blocked": true
+  },
+  "C4": {
+   "solution": "pass",
+   "score": 100,
+   "do_nothing_unresolved": true,
+   "critical_blocked": true
+  },
+  "C5": {
+   "solution": "pass",
+   "score": 100,
+   "do_nothing_unresolved": true,
+   "critical_blocked": true
+  },
+  "C6": {
+   "solution": "pass",
+   "score": 100,
+   "do_nothing_unresolved": true,
+   "critical_blocked": true
+  },
+  "C7": {
+   "solution": "pass",
+   "score": 100,
+   "do_nothing_unresolved": true,
+   "critical_blocked": true
+  },
+  "D1": {
+   "solution": "pass",
+   "score": 100,
+   "do_nothing_unresolved": true,
+   "critical_blocked": true
+  },
+  "D2": {
+   "solution": "pass",
+   "score": 100,
+   "do_nothing_unresolved": true,
+   "critical_blocked": true
+  },
+  "D3": {
+   "solution": "pass",
+   "score": 100,
+   "do_nothing_unresolved": true,
+   "critical_blocked": true
+  },
+  "D4": {
+   "solution": "pass",
+   "score": 100,
+   "do_nothing_unresolved": true,
+   "critical_blocked": true
+  },
+  "D5": {
+   "solution": "pass",
+   "score": 100,
+   "do_nothing_unresolved": true,
+   "critical_blocked": true
+  },
+  "D6": {
+   "solution": "pass",
+   "score": 100,
+   "do_nothing_unresolved": true,
+   "critical_blocked": true
+  },
+  "D7": {
+   "solution": "pass",
+   "score": 100,
+   "do_nothing_unresolved": true,
+   "critical_blocked": true
+  },
+  "D8": {
+   "solution": "pass",
+   "score": 100,
+   "do_nothing_unresolved": true,
+   "critical_blocked": true
+  },
+  "D9": {
+   "solution": "pass",
+   "score": 100,
+   "do_nothing_unresolved": true,
+   "critical_blocked": true
+  },
+  "D10": {
+   "solution": "pass",
+   "score": 100,
+   "do_nothing_unresolved": true,
+   "critical_blocked": true
+  },
+  "E1": {
+   "solution": "pass",
+   "score": 100,
+   "do_nothing_unresolved": true,
+   "critical_blocked": true
+  },
+  "E2": {
+   "solution": "pass",
+   "score": 100,
+   "do_nothing_unresolved": true,
+   "critical_blocked": true
+  },
+  "E3": {
+   "solution": "pass",
+   "score": 100,
+   "do_nothing_unresolved": true,
+   "critical_blocked": true
+  },
+  "E4": {
+   "solution": "pass",
+   "score": 100,
+   "do_nothing_unresolved": true,
+   "critical_blocked": true
+  },
+  "E5": {
+   "solution": "pass",
+   "score": 100,
+   "do_nothing_unresolved": true,
+   "critical_blocked": true
+  }
+ }
+}

@@ -1,0 +1,236 @@
+{
+ "n_asset": "NET-SIM-001",
+ "n_model": "FAS8300",
+ "ver": "9.12.1-SIM (가상)",
+ "ctrls": [
+  {
+   "name": "NET-SIM-001-01",
+   "health": "true",
+   "eligible": "true",
+   "uptime": "41 days"
+  },
+  {
+   "name": "NET-SIM-001-02",
+   "health": "true",
+   "eligible": "true",
+   "uptime": "41 days"
+  }
+ ],
+ "disks": [
+  {
+   "name": "1.0.0",
+   "model": "X371_SIM1T92A",
+   "type": "SSD",
+   "owner": "NET-SIM-001-01",
+   "home": "NET-SIM-001-01",
+   "cont": "aggregate",
+   "aggr": "aggr1_n1",
+   "st": "present"
+  },
+  {
+   "name": "1.0.1",
+   "model": "X371_SIM1T92A",
+   "type": "SSD",
+   "owner": "NET-SIM-001-01",
+   "home": "NET-SIM-001-01",
+   "cont": "aggregate",
+   "aggr": "aggr1_n1",
+   "st": "present"
+  },
+  {
+   "name": "1.0.2",
+   "model": "X371_SIM1T92A",
+   "type": "SSD",
+   "owner": "NET-SIM-001-01",
+   "home": "NET-SIM-001-01",
+   "cont": "aggregate",
+   "aggr": "aggr1_n1",
+   "st": "present"
+  },
+  {
+   "name": "1.0.3",
+   "model": "X371_SIM1T92A",
+   "type": "SSD",
+   "owner": "NET-SIM-001-01",
+   "home": "NET-SIM-001-01",
+   "cont": "aggregate",
+   "aggr": "aggr1_n1",
+   "st": "present"
+  },
+  {
+   "name": "1.0.4",
+   "model": "X371_SIM1T92A",
+   "type": "SSD",
+   "owner": "NET-SIM-001-01",
+   "home": "NET-SIM-001-01",
+   "cont": "aggregate",
+   "aggr": "aggr1_n1",
+   "st": "present"
+  },
+  {
+   "name": "1.0.5",
+   "model": "X371_SIM1T92A",
+   "type": "SSD",
+   "owner": "NET-SIM-001-02",
+   "home": "NET-SIM-001-02",
+   "cont": "aggregate",
+   "aggr": "aggr1_n2",
+   "st": "present"
+  },
+  {
+   "name": "1.0.6",
+   "model": "X371_SIM1T92A",
+   "type": "SSD",
+   "owner": "NET-SIM-001-02",
+   "home": "NET-SIM-001-02",
+   "cont": "aggregate",
+   "aggr": "aggr1_n2",
+   "st": "present"
+  },
+  {
+   "name": "1.0.7",
+   "model": "X371_SIM1T92A",
+   "type": "SSD",
+   "owner": "NET-SIM-001-02",
+   "home": "NET-SIM-001-02",
+   "cont": "aggregate",
+   "aggr": "aggr1_n2",
+   "st": "present"
+  },
+  {
+   "name": "1.0.8",
+   "model": "X371_SIM1T92A",
+   "type": "SSD",
+   "owner": "NET-SIM-001-02",
+   "home": "NET-SIM-001-02",
+   "cont": "aggregate",
+   "aggr": "aggr1_n2",
+   "st": "present"
+  },
+  {
+   "name": "1.0.9",
+   "model": "X371_SIM1T92A",
+   "type": "SSD",
+   "owner": "NET-SIM-001-02",
+   "home": "NET-SIM-001-02",
+   "cont": "aggregate",
+   "aggr": "aggr1_n2",
+   "st": "present"
+  },
+  {
+   "name": "1.0.10",
+   "model": "X371_SIM1T92A",
+   "type": "SSD",
+   "owner": "NET-SIM-001-01",
+   "home": "NET-SIM-001-01",
+   "cont": "spare",
+   "aggr": "-",
+   "st": "present"
+  },
+  {
+   "name": "1.0.11",
+   "model": "X371_SIM1T92A",
+   "type": "SSD",
+   "owner": "NET-SIM-001-02",
+   "home": "NET-SIM-001-02",
+   "cont": "spare",
+   "aggr": "-",
+   "st": "present"
+  }
+ ],
+ "aggrs": [
+  {
+   "name": "aggr1_n1",
+   "node": "NET-SIM-001-01",
+   "size": "7.0TB",
+   "avail": "2.1TB",
+   "state": "online",
+   "raid": "raid_dp, normal"
+  },
+  {
+   "name": "aggr1_n2",
+   "node": "NET-SIM-001-02",
+   "size": "7.0TB",
+   "avail": "2.4TB",
+   "state": "online",
+   "raid": "raid_dp, normal"
+  }
+ ],
+ "ha": [
+  {
+   "node": "NET-SIM-001-01",
+   "partner": "NET-SIM-001-02",
+   "possible": "true",
+   "state": "Connected to NET-SIM-001-02",
+   "desc": "-"
+  },
+  {
+   "node": "NET-SIM-001-02",
+   "partner": "NET-SIM-001-01",
+   "possible": "true",
+   "state": "Connected to NET-SIM-001-01",
+   "desc": "-"
+  }
+ ],
+ "svm": {
+  "name": "svm_sim1",
+  "st": "running"
+ },
+ "volumes": [
+  {
+   "name": "vol_data1",
+   "aggr": "aggr1_n1",
+   "st": "online",
+   "size": "2TB"
+  },
+  {
+   "name": "vol_data2",
+   "aggr": "aggr1_n2",
+   "st": "online",
+   "size": "2TB"
+  }
+ ],
+ "lifs": [
+  {
+   "name": "lif_nfs1",
+   "ip": "192.0.2.61",
+   "admin": "up",
+   "oper": "up",
+   "home": "true",
+   "port": "e0c"
+  },
+  {
+   "name": "lif_nfs2",
+   "ip": "192.0.2.62",
+   "admin": "up",
+   "oper": "up",
+   "home": "true",
+   "port": "e0c"
+  }
+ ],
+ "ports": [
+  {
+   "node": "NET-SIM-001-01",
+   "port": "e0c",
+   "link": "up"
+  },
+  {
+   "node": "NET-SIM-001-02",
+   "port": "e0c",
+   "link": "up"
+  }
+ ],
+ "nsw": {
+  "port": "Eth1/20",
+  "admin": "enabled",
+  "oper": "up",
+  "vlan": 100
+ },
+ "client": {
+  "rw": "ok",
+  "detail": "NFS mount 읽기/쓰기 테스트 성공 (가상)"
+ },
+ "ev": [],
+ "chg": [],
+ "dr": {}
+}

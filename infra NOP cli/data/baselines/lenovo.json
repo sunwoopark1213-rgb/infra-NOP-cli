@@ -1,0 +1,242 @@
+{
+ "sys": {
+  "asset": "LNV-SIM-001",
+  "model": "ThinkAgile HX3321",
+  "serial": "SIM-LNV-0001",
+  "rack": "R01-U12",
+  "power": "On",
+  "health": "Normal",
+  "os": "running",
+  "mem_total": 256,
+  "redundancy": "Redundant"
+ },
+ "xcc": {
+  "reachable": true,
+  "ip": "192.0.2.81",
+  "vlan": "VLAN 100 (관리)",
+  "mac": "02:00:00:00:00:01"
+ },
+ "psus": [
+  {
+   "n": 1,
+   "st": "OK",
+   "input": "AC 220V OK",
+   "w": 310,
+   "fw": "1.2.3"
+  },
+  {
+   "n": 2,
+   "st": "OK",
+   "input": "AC 220V OK",
+   "w": 305,
+   "fw": "1.2.3"
+  }
+ ],
+ "pdu": {
+  "a": "OK",
+  "b": "OK",
+  "cable2": "seated"
+ },
+ "fans": [
+  {
+   "n": 1,
+   "rpm": 8200,
+   "st": "OK"
+  },
+  {
+   "n": 2,
+   "rpm": 8200,
+   "st": "OK"
+  },
+  {
+   "n": 3,
+   "rpm": 8200,
+   "st": "OK"
+  },
+  {
+   "n": 4,
+   "rpm": 8200,
+   "st": "OK"
+  },
+  {
+   "n": 5,
+   "rpm": 8200,
+   "st": "OK"
+  },
+  {
+   "n": 6,
+   "rpm": 8200,
+   "st": "OK"
+  }
+ ],
+ "temps": {
+  "inlet": 24,
+  "cpu1": 52,
+  "cpu2": 50,
+  "state": "Normal"
+ },
+ "dimms": [
+  {
+   "slot": "DIMM 1",
+   "gb": 32,
+   "st": "OK",
+   "ce": 0
+  },
+  {
+   "slot": "DIMM 2",
+   "gb": 32,
+   "st": "OK",
+   "ce": 0
+  },
+  {
+   "slot": "DIMM 3",
+   "gb": 32,
+   "st": "OK",
+   "ce": 0
+  },
+  {
+   "slot": "DIMM 4",
+   "gb": 32,
+   "st": "OK",
+   "ce": 0
+  },
+  {
+   "slot": "DIMM 5",
+   "gb": 32,
+   "st": "OK",
+   "ce": 0
+  },
+  {
+   "slot": "DIMM 6",
+   "gb": 32,
+   "st": "OK",
+   "ce": 0
+  },
+  {
+   "slot": "DIMM 7",
+   "gb": 32,
+   "st": "OK",
+   "ce": 0
+  },
+  {
+   "slot": "DIMM 8",
+   "gb": 32,
+   "st": "OK",
+   "ce": 0
+  }
+ ],
+ "drives": [
+  {
+   "slot": 0,
+   "st": "OK",
+   "size": "960GB SSD"
+  },
+  {
+   "slot": 1,
+   "st": "OK",
+   "size": "960GB SSD"
+  },
+  {
+   "slot": 2,
+   "st": "OK",
+   "size": "960GB SSD"
+  },
+  {
+   "slot": 3,
+   "st": "OK",
+   "size": "960GB SSD"
+  }
+ ],
+ "raid": {
+  "state": "Optimal",
+  "level": "RAID 10",
+  "rebuild": "none",
+  "pct": 100
+ },
+ "nics": [
+  {
+   "port": "NIC1-P1",
+   "link": "Up",
+   "speed": "25G",
+   "role": "데이터",
+   "sfp": "present"
+  },
+  {
+   "port": "NIC1-P2",
+   "link": "Up",
+   "speed": "25G",
+   "role": "데이터",
+   "sfp": "present"
+  },
+  {
+   "port": "OCP-P1",
+   "link": "Up",
+   "speed": "1G",
+   "role": "관리",
+   "sfp": "n/a"
+  }
+ ],
+ "sw": {
+  "port": "Eth1/12",
+  "state": "up",
+  "vlan": 100
+ },
+ "fw": {
+  "xcc": "3.00 (가상)",
+  "uefi": "2.10 (가상)",
+  "bundle": "HX-SIM-2026.09",
+  "target": "HX-SIM-2026.12",
+  "fail": "none",
+  "pkg": "미확정",
+  "prereq": "해당 없음",
+  "tries": 0
+ },
+ "env": {
+  "aisle": "정상",
+  "rack_temp": 22,
+  "cooling": "정상",
+  "blanking": "설치됨"
+ },
+ "fru": [
+  {
+   "name": "PSU1",
+   "slot": "PSU Bay 1",
+   "pn": "SIM-FRU-0001",
+   "st": "present"
+  },
+  {
+   "name": "PSU2",
+   "slot": "PSU Bay 2",
+   "pn": "SIM-FRU-0002",
+   "st": "present"
+  }
+ ],
+ "maint": {
+  "ticket": "none",
+  "approved": "no",
+  "on": false
+ },
+ "hx": {
+  "cvm": "Up",
+  "cluster": "OK",
+  "vms": "OK"
+ },
+ "arp": {
+  "conflict": "none",
+  "detail": "192.0.2.81 → 02:00:00:00:00:01 (정상)"
+ },
+ "xev": [],
+ "svcdata": false,
+ "support": false,
+ "reach": [
+  {
+   "ip": "192.0.2.91",
+   "ok": true
+  }
+ ],
+ "cpu": {
+  "st": "OK",
+  "mce": 0,
+  "detail": "CPU1/CPU2 정상"
+ }
+}

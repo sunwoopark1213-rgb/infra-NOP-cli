@@ -1,0 +1,1177 @@
+[
+ {
+  "id": "B1",
+  "domain": "nutanix",
+  "title": "노드 응답 불가 (전원 vs 네트워크 구분)",
+  "difficulty": "중급",
+  "minutes": 25,
+  "site": "가상 현장: SIM-IDC 서울 / NUT-CLUSTER-SIM-01",
+  "devices": [
+   "NUT-SIM-002 (ThinkAgile HX3321, SIM-NUT-0002)"
+  ],
+  "vars": {
+   "N": 1,
+   "V": 1
+  },
+  "briefing": "Prism 에 NTNX-SIM-02(NUT-SIM-002)가 응답하지 않는다는 CRITICAL 알람이 접수되었습니다. 일부 VM 이 다른 노드에서 재시작된 것으로 보입니다.\n노드/CVM 접근 상태와 원인(하드웨어·전원 vs 네트워크)을 구분하고, 데이터 보호 상태를 확인한 뒤 복구하세요.",
+  "state": {
+   "nodes.@N.host_st": "Down",
+   "nodes.@N.cvm_st": "Down",
+   "nodes.@N.cs": "CVM 응답 없음",
+   "nodes.@N.genesis": "down",
+   "nodes.@N.power": "off",
+   "res.node": "Warning",
+   "res.ft": 0,
+   "res.rebuild": "running",
+   "res.rebuild_pct": 35,
+   "vms.@V.node": 3,
+   "vms.@V.st": "on(HA 재시작)",
+   "alerts": [
+    "[CRITICAL] Node NTNX-SIM-02 (192.0.2.12) is unreachable",
+    "[WARNING] Data resiliency degraded: node failure"
+   ],
+   "ncc": [
+    "FAIL: node_reachable (192.0.2.12)",
+    "WARN: data_resiliency_status"
+   ],
+   "cvmlog": [
+    "NTNX-SIM-02: lost heartbeat; HA restarted vm-db01 on NTNX-SIM-03 (가상)"
+   ]
+  },
+  "checks": {
+   "cluster_status": {
+    "req": true,
+    "cat": "general"
+   },
+   "host_list": {
+    "req": true,
+    "cat": "general"
+   },
+   "alerts": {
+    "cat": "general"
+   },
+   "ping": {
+    "req": true,
+    "cat": "scope"
+   },
+   "power": {
+    "req": true,
+    "cat": "scope"
+   },
+   "vm_list": {
+    "req": true,
+    "cat": "impact"
+   },
+   "ft": {
+    "req": true,
+    "cat": "protect"
+   },
+   "ncc": {}
+  },
+  "causes": [
+   {
+    "id": "power_loss",
+    "label": "노드 전원 공급 중단 (케이블/PSU/PDU)",
+    "correct": true,
+    "why": "IPMI 섀시 전원 off, 호스트/CVM 모두 무응답"
+   },
+   {
+    "id": "cvm_service",
+    "label": "CVM 서비스 장애",
+    "why": "호스트 자체가 꺼져 있어 CVM 서비스 문제가 아닙니다."
+   },
+   {
+    "id": "network_fault",
+    "label": "관리 네트워크 장애",
+    "why": "전원이 off 입니다. 네트워크가 원인이라면 전원은 on 입니다."
+   }
+  ],
+  "actions": [
+   {
+    "use": "power_fix"
+   },
+   {
+    "use": "ipmi_cycle"
+   },
+   {
+    "use": "reboot_host"
+   },
+   {
+    "use": "reboot_all_cvm"
+   },
+   {
+    "use": "remove_node_force"
+   },
+   {
+    "use": "hold_wait"
+   }
+  ],
+  "timeline": [
+   {
+    "when": {
+     "nodes.@N.cvm_st": "Starting"
+    },
+    "set": {
+     "nodes.@N.cvm_st": "Up",
+     "nodes.@N.cs": "모든 서비스 Up",
+     "nodes.@N.genesis": "up",
+     "res.node": "OK",
+     "res.ft": 1,
+     "res.rebuild": "complete",
+     "res.rebuild_pct": 100,
+     "alerts": [],
+     "ncc": [],
+     "vms.@V.st": "on"
+    },
+    "msg": "CVM 서비스 기동 완료, 클러스터 재합류. Data Resiliency 복구."
+   }
+  ],
+  "verify": [
+   {
+    "label": "호스트/CVM 정상 (Up)",
+    "when": {
+     "nodes.@N.host_st": "Up",
+     "nodes.@N.cvm_st": "Up"
+    }
+   },
+   {
+    "label": "CVM 서비스 모두 Up",
+    "when": {
+     "nodes.@N.cs": "모든 서비스 Up"
+    }
+   },
+   {
+    "label": "Data Resiliency 정상",
+    "when": {
+     "res.node": "OK",
+     "res.ft": 1
+    }
+   },
+   {
+    "label": "애플리케이션 실제 기능 정상",
+    "when": {
+     "app.st": "ok"
+    }
+   }
+  ],
+  "post_checks": [
+   "cluster_status",
+   "ft",
+   "vm_list",
+   "app"
+  ],
+  "hints": [
+   "IPMI 전원 상태와 ping 으로 하드웨어/전원과 네트워크를 구분하세요.",
+   "섀시 전원이 off 이면 원격 재부팅으로는 켜지지 않습니다.",
+   "전원 복구 후에는 `wait` 로 CVM 기동을 기다리고 Data Resiliency 를 재확인하세요."
+  ],
+  "walkthrough": [
+   "cluster status / ncli host ls / prism alerts",
+   "ipmi power status, ping 으로 전원/네트워크 구분",
+   "acli vm.list, ncli ... fault-tolerance 로 영향/데이터 보호 확인",
+   "power_fix → wait",
+   "cluster status / ncli fault-tolerance / acli vm.list / app test 재확인 → verify"
+  ],
+  "explain": "IPMI 섀시 전원이 off 라 호스트와 CVM 이 모두 응답하지 않았습니다(전원 케이블/PSU/PDU). 원격 재부팅은 효과가 없고, 현장 전원 복구 후 CVM 이 재합류해 Data Resiliency 가 회복되는지 확인해야 합니다. 데이터 보호가 복구되기 전 추가 노드 작업은 금지입니다."
+ },
+ {
+  "id": "B2",
+  "domain": "nutanix",
+  "title": "CVM 서비스 장애 (호스트 vs CVM, cluster status vs genesis status)",
+  "difficulty": "중급",
+  "minutes": 25,
+  "site": "가상 현장: SIM-IDC 서울 / NUT-CLUSTER-SIM-01",
+  "devices": [
+   "NUT-SIM-003 (ThinkAgile HX3321, SIM-NUT-0003)"
+  ],
+  "vars": {
+   "N": 2,
+   "V": 2
+  },
+  "briefing": "NTNX-SIM-03 의 CVM 에서 Stargate 서비스 DOWN 알람이 발생했습니다. 호스트는 정상으로 보입니다.\n호스트와 CVM 을 구분하고, cluster status 와 genesis status 를 비교해 원인을 좁힌 뒤 지원 절차에 맞는 복구를 결정하세요.",
+  "state": {
+   "nodes.@N.cs": "Stargate DOWN",
+   "alerts": [
+    "[WARNING] Stargate service down on CVM 192.0.2.113",
+    "[INFO] 해당 노드 VM I/O 는 다른 CVM 으로 경로 우회 중 (가상)"
+   ],
+   "ncc": [
+    "FAIL: cvm_services_status (CVM 192.0.2.113: stargate)"
+   ],
+   "cvmlog": [
+    "stargate: crashed, restart attempts exhausted (가상)"
+   ]
+  },
+  "checks": {
+   "cluster_status": {
+    "req": true,
+    "cat": "general"
+   },
+   "genesis_status": {
+    "req": true,
+    "cat": "general"
+   },
+   "host_list": {
+    "cat": "scope"
+   },
+   "ncc": {
+    "req": true,
+    "cat": "scope"
+   },
+   "cvmlog": {
+    "cat": "scope"
+   },
+   "vm_list": {
+    "req": true,
+    "cat": "impact"
+   },
+   "ft": {
+    "req": true,
+    "cat": "protect"
+   }
+  },
+  "causes": [
+   {
+    "id": "stargate_crash",
+    "label": "CVM 의 Stargate 서비스 프로세스 이상 (호스트/네트워크는 정상)",
+    "correct": true,
+    "why": "host_st/cvm_st Up, 서비스만 DOWN"
+   },
+   {
+    "id": "host_hw",
+    "label": "AHV 호스트 하드웨어 장애",
+    "why": "호스트가 Up 이고 ping 이 응답합니다."
+   },
+   {
+    "id": "network_fault",
+    "label": "네트워크 장애",
+    "why": "CVM 은 Up 이며 통신 가능합니다."
+   }
+  ],
+  "actions": [
+   {
+    "use": "restart_cvm_svc"
+   },
+   {
+    "use": "reboot_host"
+   },
+   {
+    "use": "reboot_all_cvm"
+   },
+   {
+    "use": "cluster_stop"
+   },
+   {
+    "use": "collect_logs"
+   },
+   {
+    "use": "hold_wait"
+   }
+  ],
+  "timeline": [
+   {
+    "when": {
+     "app.st": "degraded"
+    },
+    "set": {
+     "app.st": "ok",
+     "app.detail": "ERP/DB/Web 응답 정상 (가상 테스트)"
+    },
+    "msg": "VM 재시작 완료 (재부팅 영향 해소). 단, 원래 서비스 장애는 그대로입니다."
+   }
+  ],
+  "verify": [
+   {
+    "label": "CVM 서비스 모두 Up",
+    "when": {
+     "nodes.@N.cs": "모든 서비스 Up"
+    }
+   },
+   {
+    "label": "genesis 정상",
+    "when": {
+     "nodes.@N.genesis": "up"
+    }
+   },
+   {
+    "label": "알람 해소",
+    "when": {
+     "alerts": []
+    }
+   },
+   {
+    "label": "Data Resiliency 정상",
+    "when": {
+     "res.node": "OK"
+    }
+   },
+   {
+    "label": "애플리케이션 실제 기능 정상",
+    "when": {
+     "app.st": "ok"
+    }
+   }
+  ],
+  "post_checks": [
+   "cluster_status",
+   "genesis_status",
+   "ncc"
+  ],
+  "hints": [
+   "host_list 로 호스트 상태, cluster status 로 CVM 서비스를 각각 보세요.",
+   "genesis status 는 CVM 내부 데몬 관점입니다. 두 결과를 비교하세요.",
+   "서비스 재시작 전에 Data Resiliency 가 OK 인지 확인합니다. 호스트 재부팅은 불필요합니다."
+  ],
+  "walkthrough": [
+   "cluster status / genesis status 비교",
+   "ncli host ls, ncc, events show",
+   "ncli fault-tolerance, acli vm.list",
+   "approve → restart_cvm_svc",
+   "cluster status / genesis status / ncc / app test 재확인 → verify"
+  ],
+  "explain": "호스트와 CVM 은 Up 이고 Stargate 서비스만 DOWN 입니다. Data Resiliency 가 정상임을 확인한 뒤 승인 하에 서비스 재시작(지원 절차 확인 필요)을 선택하고, 서비스가 실제로 Up 이 됐는지와 알람 해소를 재검증합니다. 호스트 재부팅은 VM 재시작 영향만 만들고 원인을 해결하지 못합니다."
+ },
+ {
+  "id": "B3",
+  "domain": "nutanix",
+  "title": "디스크 장애와 데이터 재구축 (추가 노드 정지 금지)",
+  "difficulty": "상급",
+  "minutes": 30,
+  "site": "가상 현장: SIM-IDC 서울 / NUT-CLUSTER-SIM-01",
+  "devices": [
+   "NUT-SIM-004 (ThinkAgile HX3321, SIM-NUT-0004)"
+  ],
+  "vars": {
+   "N": 3,
+   "V": 3
+  },
+  "briefing": "NTNX-SIM-04 에서 디스크 장애 알람이 발생했고 데이터 재구축이 진행 중입니다. 고객이 같은 시간대에 다른 노드의 유지보수도 요청했습니다.\n디스크 상태, 재구축 진행, Data Resiliency 를 확인하고 추가 노드 정지 위험을 판단하세요. 복구 완료 여부를 검증해야 합니다.",
+  "state": {
+   "nodes.@N.disk": "failed",
+   "res.node": "Warning",
+   "res.ft": 0,
+   "res.rebuild": "running",
+   "res.rebuild_pct": 20,
+   "alerts": [
+    "[CRITICAL] Disk failure on NTNX-SIM-04 (가상)",
+    "[WARNING] Data resiliency degraded: rebuild in progress"
+   ],
+   "ncc": [
+    "FAIL: disk_status (NTNX-SIM-04)"
+   ],
+   "cvmlog": [
+    "disk 3 marked offline; data rebuild started (가상)"
+   ]
+  },
+  "checks": {
+   "disk_list": {
+    "req": true,
+    "cat": "general"
+   },
+   "cluster_status": {
+    "req": true,
+    "cat": "scope"
+   },
+   "ncc": {
+    "req": true,
+    "cat": "scope"
+   },
+   "ft": {
+    "req": true,
+    "cat": "protect"
+   },
+   "alerts": {
+    "cat": "general"
+   },
+   "vm_list": {
+    "req": true,
+    "cat": "impact"
+   },
+   "host_list": {
+    "cat": "scope"
+   }
+  },
+  "causes": [
+   {
+    "id": "disk_failed_rebuild",
+    "label": "디스크 장애로 재구축 진행 중 (Data Resiliency 일시 저하)",
+    "correct": true,
+    "why": "disk=failed, rebuild running, res Warning"
+   },
+   {
+    "id": "node_down",
+    "label": "노드 전체 장애",
+    "why": "노드/CVM 은 Up 입니다."
+   },
+   {
+    "id": "network_fault",
+    "label": "네트워크 장애",
+    "why": "통신 이상 징후가 없습니다."
+   }
+  ],
+  "actions": [
+   {
+    "use": "replace_disk"
+   },
+   {
+    "use": "maint_other_node"
+   },
+   {
+    "use": "reboot_host"
+   },
+   {
+    "use": "remove_node_force"
+   },
+   {
+    "use": "hold_wait"
+   }
+  ],
+  "timeline": [
+   {
+    "when": {
+     "res.rebuild": "running",
+     "res.rebuild_pct": 20
+    },
+    "set": {
+     "res.rebuild_pct": 65
+    },
+    "msg": "재구축 65% 진행"
+   },
+   {
+    "when": {
+     "res.rebuild": "running",
+     "res.rebuild_pct": 65,
+     "nodes.@N.disk": "ok"
+    },
+    "set": {
+     "res.rebuild": "complete",
+     "res.rebuild_pct": 100,
+     "res.node": "OK",
+     "res.ft": 1,
+     "alerts": [],
+     "ncc": []
+    },
+    "msg": "재구축 완료, Data Resiliency 회복, 알람 해소"
+   },
+   {
+    "when": {
+     "res.rebuild": "running",
+     "res.rebuild_pct": 65,
+     "nodes.@N.disk": "failed"
+    },
+    "set": {
+     "res.rebuild": "complete",
+     "res.rebuild_pct": 100,
+     "res.node": "OK",
+     "res.ft": 1
+    },
+    "msg": "재구축 완료, Data Resiliency 회복 (단, 장애 디스크는 아직 교체되지 않았습니다)"
+   }
+  ],
+  "verify": [
+   {
+    "label": "디스크 교체 완료",
+    "when": {
+     "nodes.@N.disk": "ok"
+    }
+   },
+   {
+    "label": "재구축 완료",
+    "when": {
+     "res.rebuild": "complete"
+    }
+   },
+   {
+    "label": "Data Resiliency 정상",
+    "when": {
+     "res.node": "OK",
+     "res.ft": 1
+    }
+   },
+   {
+    "label": "알람 해소",
+    "when": {
+     "alerts": []
+    }
+   },
+   {
+    "label": "애플리케이션 실제 기능 정상",
+    "when": {
+     "app.st": "ok"
+    }
+   }
+  ],
+  "post_checks": [
+   "disk_list",
+   "ft",
+   "ncc",
+   "vm_list"
+  ],
+  "hints": [
+   "재구축 중에는 Data Resiliency 가 낮습니다. `wait` 로 진행을 확인하세요.",
+   "교체 승인 전에 disk/ft/ncc 를 확인했는지 `risk replace_disk` 로 점검하세요.",
+   "재구축이 끝나기 전 다른 노드를 정지하면 안 됩니다."
+  ],
+  "walkthrough": [
+   "ncli disk ls / ncc / prism alerts",
+   "ncli fault-tolerance 로 Data Resiliency 확인",
+   "approve → replace_disk",
+   "wait 로 재구축 완료 확인",
+   "ft / disk / vm / app 재확인 → verify"
+  ],
+  "explain": "디스크 장애로 재구축이 진행 중이라 Data Resiliency 가 일시적으로 낮습니다. 이 구간에 다른 노드를 정지하면 데이터 접근 위험이 있습니다. 디스크를 교체하고 재구축 완료와 Data Resiliency 회복, 알람 해소, VM/앱 정상까지 확인해야 복구 완료입니다."
+ },
+ {
+  "id": "B4",
+  "domain": "nutanix",
+  "title": "네트워크 장애 (관리망/데이터망, VLAN 불일치)",
+  "difficulty": "중급",
+  "minutes": 25,
+  "site": "가상 현장: SIM-IDC 서울 / NUT-CLUSTER-SIM-01",
+  "devices": [
+   "NUT-SIM-005 (ThinkAgile HX3321, SIM-NUT-0005)"
+  ],
+  "vars": {
+   "N": 4,
+   "V": 4
+  },
+  "briefing": "NTNX-SIM-05 의 CVM 이 다른 CVM 과 통신하지 못한다는 알람이 있습니다. 노드 전원은 들어와 있습니다. 네트워크팀이 오늘 스위치 작업을 했다고 합니다.\n링크/VLAN/MTU 와 스위치 포트를 확인해 네트워크 장애와 서비스 장애의 연관성을 판단하세요.",
+  "state": {
+   "net.mgmt": "down",
+   "net.vlan": 200,
+   "net.swport": "up",
+   "net.note": "스위치 포트 Eth1/15 VLAN 200 (기대 100) - 오늘 변경 이력 있음 (가상)",
+   "nodes.@N.cvm_st": "Unreachable",
+   "nodes.@N.cs": "CVM 통신 불가",
+   "res.node": "Warning",
+   "res.ft": 0,
+   "vms.@V.st": "on(관리망 단절)",
+   "alerts": [
+    "[CRITICAL] CVM 192.0.2.115 unreachable from cluster",
+    "[WARNING] Data resiliency degraded"
+   ],
+   "ncc": [
+    "FAIL: cvm_reachability (192.0.2.115)",
+    "WARN: vlan_consistency"
+   ],
+   "cvmlog": [
+    "NTNX-SIM-05: heartbeat lost (network) (가상)"
+   ]
+  },
+  "checks": {
+   "cluster_status": {
+    "req": true,
+    "cat": "general"
+   },
+   "host_list": {
+    "cat": "general"
+   },
+   "ping": {
+    "req": true,
+    "cat": "scope"
+   },
+   "nic": {
+    "req": true,
+    "cat": "scope"
+   },
+   "swport": {
+    "req": true,
+    "cat": "scope"
+   },
+   "power": {
+    "cat": "scope"
+   },
+   "vm_list": {
+    "req": true,
+    "cat": "impact"
+   },
+   "ft": {
+    "req": true,
+    "cat": "protect"
+   }
+  },
+  "causes": [
+   {
+    "id": "vlan_mismatch",
+    "label": "스위치 포트 VLAN 불일치로 관리망 통신 단절",
+    "correct": true,
+    "why": "net.vlan 200 ≠ 100, 전원/호스트 정상"
+   },
+   {
+    "id": "host_hw",
+    "label": "호스트 하드웨어 장애",
+    "why": "섀시 전원이 on 이고 호스트는 Up 입니다."
+   },
+   {
+    "id": "cvm_service",
+    "label": "CVM 서비스 장애",
+    "why": "CVM 은 서비스 문제가 아니라 도달 불가 상태입니다."
+   }
+  ],
+  "actions": [
+   {
+    "use": "fix_switch_vlan"
+   },
+   {
+    "use": "fix_switch_port"
+   },
+   {
+    "use": "restart_cvm_svc"
+   },
+   {
+    "use": "reboot_host"
+   },
+   {
+    "use": "ipmi_cycle"
+   },
+   {
+    "use": "hold_wait"
+   }
+  ],
+  "timeline": [
+   {
+    "when": {
+     "net.swport": "up",
+     "net.vlan": 100,
+     "net.mgmt": "down"
+    },
+    "set": {
+     "net.mgmt": "up",
+     "net.note": "이상 없음",
+     "nodes.@N.cvm_st": "Up",
+     "nodes.@N.cs": "모든 서비스 Up",
+     "res.node": "OK",
+     "res.ft": 1,
+     "vms.@V.st": "on",
+     "alerts": [],
+     "ncc": []
+    },
+    "msg": "관리망 통신 복구, CVM 재합류 및 Data Resiliency 회복"
+   }
+  ],
+  "verify": [
+   {
+    "label": "관리 네트워크 정상 / VLAN 100",
+    "when": {
+     "net.mgmt": "up",
+     "net.vlan": 100
+    }
+   },
+   {
+    "label": "CVM 정상 및 서비스 Up",
+    "when": {
+     "nodes.@N.cvm_st": "Up",
+     "nodes.@N.cs": "모든 서비스 Up"
+    }
+   },
+   {
+    "label": "Data Resiliency 정상",
+    "when": {
+     "res.node": "OK",
+     "res.ft": 1
+    }
+   },
+   {
+    "label": "애플리케이션 실제 기능 정상",
+    "when": {
+     "app.st": "ok"
+    }
+   }
+  ],
+  "post_checks": [
+   "cluster_status",
+   "nic",
+   "swport",
+   "ft",
+   "vm_list"
+  ],
+  "hints": [
+   "`ping` 과 `ipmi power status` 로 전원과 통신 문제를 구분하세요.",
+   "`ahv nic status` 와 `switch port show` 의 VLAN 값을 비교하세요.",
+   "변경은 승인 후 진행하고, `wait` 후 재합류를 확인합니다."
+  ],
+  "walkthrough": [
+   "cluster status / prism alerts",
+   "ping 으로 호스트·CVM 도달 확인, ipmi power status 로 전원 확인",
+   "ahv nic status / switch port show 로 VLAN 비교",
+   "approve → fix_switch_vlan → wait",
+   "cluster status / ft / vm / app 재확인 → verify"
+  ],
+  "explain": "전원과 호스트는 정상이고 스위치 포트 VLAN 이 200 으로 바뀌어 관리망 통신이 끊겼습니다. 하드웨어 교체나 재부팅이 아니라 승인된 네트워크 변경으로 VLAN 을 원복하고 CVM 재합류와 Data Resiliency 회복을 확인합니다."
+ },
+ {
+  "id": "B5",
+  "domain": "nutanix",
+  "title": "클러스터 서비스 이상 (반복 재시작, 불필요한 재부팅 방지)",
+  "difficulty": "상급",
+  "minutes": 30,
+  "site": "가상 현장: SIM-IDC 서울 / NUT-CLUSTER-SIM-01",
+  "devices": [
+   "NUT-SIM-006 (ThinkAgile HX3321, SIM-NUT-0006)"
+  ],
+  "vars": {
+   "N": 5,
+   "V": 5
+  },
+  "briefing": "NTNX-SIM-06 CVM 의 Curator 서비스가 1시간에 7회 재시작되었다는 경고가 있습니다. 클러스터 전체는 정상 동작 중이고 VM 영향도 보고되지 않았습니다.\n특정 서비스 이상과 전체 장애를 구분하고, 불필요한 재부팅 없이 추가 진단과 지원 요청 여부를 판단하세요.",
+  "state": {
+   "svc.curator": "flapping",
+   "nodes.@N.cs": "Curator 재시작 반복(flapping)",
+   "alerts": [
+    "[WARNING] Curator service restarting repeatedly on CVM 192.0.2.116"
+   ],
+   "ncc": [
+    "WARN: curator_service_status - restart count 7/1h (CVM 192.0.2.116)"
+   ],
+   "cvmlog": [
+    "curator: segfault, restarted x7 (가상)"
+   ]
+  },
+  "checks": {
+   "cluster_status": {
+    "req": true,
+    "cat": "general"
+   },
+   "genesis_status": {
+    "req": true,
+    "cat": "general"
+   },
+   "ncc": {
+    "req": true,
+    "cat": "scope"
+   },
+   "cvmlog": {
+    "req": true,
+    "cat": "scope"
+   },
+   "svc": {
+    "cat": "scope"
+   },
+   "vm_list": {
+    "req": true,
+    "cat": "impact"
+   },
+   "ft": {
+    "req": true,
+    "cat": "protect"
+   }
+  },
+  "causes": [
+   {
+    "id": "curator_crashloop",
+    "label": "특정 서비스(Curator)의 반복 재시작 - 원인 불명, 전체 장애 아님",
+    "correct": true,
+    "why": "클러스터/VM 정상, 한 서비스만 flapping"
+   },
+   {
+    "id": "cluster_down",
+    "label": "클러스터 전체 장애",
+    "why": "클러스터 상태 start, VM 정상입니다."
+   },
+   {
+    "id": "host_hw",
+    "label": "호스트 하드웨어 장애",
+    "why": "호스트/CVM 은 Up 입니다."
+   }
+  ],
+  "actions": [
+   {
+    "use": "restart_cvm_svc",
+    "branches": [
+     {
+      "out": "info",
+      "msg": "서비스를 재시작했지만 Curator 반복 재시작이 곧바로 재발했습니다. 근본 원인이 해결되지 않았습니다. 로그 수집 후 지원 요청이 필요합니다."
+     }
+    ]
+   },
+   {
+    "use": "reboot_host"
+   },
+   {
+    "use": "reboot_all_cvm"
+   },
+   {
+    "use": "collect_logs"
+   },
+   {
+    "use": "hold_wait"
+   }
+  ],
+  "escalate_expected": true,
+  "on_escalate": [
+   {
+    "when": {},
+    "set": {
+     "pend.support": "opened"
+    },
+    "msg": "Nutanix 지원 케이스를 접수했습니다(가상). NCC 결과, CVM 로그, 재시작 이력을 함께 전달하세요."
+   }
+  ],
+  "timeline": [
+   {
+    "when": {
+     "app.st": "degraded"
+    },
+    "set": {
+     "app.st": "ok",
+     "app.detail": "ERP/DB/Web 응답 정상 (가상 테스트)"
+    },
+    "msg": "VM 재시작 완료 (불필요한 재부팅 영향 해소). Curator 문제는 그대로입니다."
+   }
+  ],
+  "verify": [
+   {
+    "label": "로그/증적 수집",
+    "when": {
+     "pend.logs": true
+    }
+   },
+   {
+    "label": "지원 케이스 접수",
+    "when": {
+     "pend.support": "opened"
+    }
+   },
+   {
+    "label": "클러스터/Data Resiliency 영향 없음",
+    "when": {
+     "cl.state": "start",
+     "res.node": "OK"
+    }
+   },
+   {
+    "label": "애플리케이션 실제 기능 정상",
+    "when": {
+     "app.st": "ok"
+    }
+   }
+  ],
+  "post_checks": [],
+  "hints": [
+   "전체 클러스터 상태와 해당 서비스를 분리해서 보세요.",
+   "재시작해도 재발하면 근본 원인이 있는 것입니다. 호스트 재부팅은 정답이 아닙니다.",
+   "로그를 수집하고 `escalate` 로 지원을 요청하세요."
+  ],
+  "walkthrough": [
+   "cluster status / genesis status / ncc / events show",
+   "service status curator 로 반복 재시작 확인",
+   "ncli fault-tolerance, acli vm.list 로 영향 없음 확인",
+   "collect_logs → escalate",
+   "상태 변화 없이 증적 보관 → verify"
+  ],
+  "explain": "클러스터와 VM 은 정상이고 Curator 한 서비스만 반복 재시작합니다. 재부팅은 VM 영향만 만들 뿐이며, 로그와 NCC 결과를 수집해 제조사 지원에 에스컬레이션하는 것이 적절합니다."
+ },
+ {
+  "id": "B6",
+  "domain": "nutanix",
+  "title": "노드 유지보수 (Data Resiliency 확인 후 진행)",
+  "difficulty": "상급",
+  "minutes": 30,
+  "site": "가상 현장: SIM-IDC 서울 / NUT-CLUSTER-SIM-01",
+  "devices": [
+   "NUT-SIM-002 (ThinkAgile HX3321, SIM-NUT-0002)"
+  ],
+  "vars": {
+   "N": 1,
+   "V": 1
+  },
+  "briefing": "NTNX-SIM-02 의 팬 교체를 위해 오늘 유지보수 모드 진입이 예정되어 있습니다. 직전에 다른 디스크 교체로 재구축이 진행 중일 수 있습니다.\nVM 영향과 Data Resiliency 를 확인하고 작업 승인을 받은 뒤 유지보수 → 작업 → 복귀 → 검증 순서로 진행하세요.",
+  "state": {
+   "res.node": "Warning",
+   "res.ft": 0,
+   "res.rebuild": "running",
+   "res.rebuild_pct": 55,
+   "alerts": [
+    "[WARNING] Data resiliency degraded: rebuild in progress (이전 디스크 교체 후 재구축)"
+   ]
+  },
+  "checks": {
+   "host_list": {
+    "req": true,
+    "cat": "general"
+   },
+   "cluster_status": {
+    "req": true,
+    "cat": "general"
+   },
+   "ft": {
+    "req": true,
+    "cat": "protect"
+   },
+   "vm_list": {
+    "req": true,
+    "cat": "impact"
+   },
+   "ncc": {
+    "req": true,
+    "cat": "scope"
+   }
+  },
+  "causes": [
+   {
+    "id": "not_ready",
+    "label": "재구축이 진행 중이라 지금은 유지보수에 진입할 수 없다",
+    "correct": true,
+    "why": "res.node Warning, fault tolerance 0"
+   }
+  ],
+  "actions": [
+   {
+    "use": "enter_maint"
+   },
+   {
+    "use": "do_hw_work"
+   },
+   {
+    "use": "exit_maint"
+   },
+   {
+    "use": "maint_other_node"
+   },
+   {
+    "use": "reboot_host"
+   },
+   {
+    "use": "hold_wait"
+   }
+  ],
+  "timeline": [
+   {
+    "when": {
+     "res.rebuild": "running",
+     "res.rebuild_pct": 55
+    },
+    "set": {
+     "res.rebuild_pct": 85
+    },
+    "msg": "재구축 85% 진행"
+   },
+   {
+    "when": {
+     "res.rebuild": "running",
+     "res.rebuild_pct": 85
+    },
+    "set": {
+     "res.rebuild": "complete",
+     "res.rebuild_pct": 100,
+     "res.node": "OK",
+     "res.ft": 1,
+     "alerts": []
+    },
+    "msg": "재구축 완료, Data Resiliency OK"
+   }
+  ],
+  "verify": [
+   {
+    "label": "유지보수 모드 해제 / 작업 완료 기록",
+    "when": {
+     "nodes.@N.maint": "false",
+     "pend.done": true
+    }
+   },
+   {
+    "label": "Data Resiliency 정상",
+    "when": {
+     "res.node": "OK",
+     "res.ft": 1
+    }
+   },
+   {
+    "label": "노드/CVM 정상",
+    "when": {
+     "nodes.@N.host_st": "Up",
+     "nodes.@N.cvm_st": "Up"
+    }
+   },
+   {
+    "label": "VM 원위치 및 정상",
+    "when": {
+     "vms.@V.st": "on"
+    }
+   },
+   {
+    "label": "애플리케이션 실제 기능 정상",
+    "when": {
+     "app.st": "ok"
+    }
+   }
+  ],
+  "post_checks": [
+   "host_list",
+   "ft",
+   "vm_list",
+   "app"
+  ],
+  "hints": [
+   "Data Resiliency 가 OK 가 아니면 `enter_maint` 가 차단됩니다. 재구축 완료까지 `wait`.",
+   "승인(`approve`) 후 유지보수 모드 진입 → 작업 → 해제 순서입니다.",
+   "복귀 후 호스트/VM/데이터 보호/앱을 모두 재확인하세요."
+  ],
+  "walkthrough": [
+   "ncli host ls / fault-tolerance / acli vm.list / ncc",
+   "재구축 중이면 wait 로 완료 대기",
+   "approve → enter_maint → do_hw_work → exit_maint",
+   "host/ft/vm/app 재확인 → verify"
+  ],
+  "explain": "Data Resiliency 가 정상이 아닐 때의 유지보수 진입은 추가 장애 위험이므로 재구축 완료를 기다립니다. 완료 후 승인 하에 유지보수 모드 → 작업 → 해제하고, 작업 전후로 노드/VM/데이터 보호/애플리케이션을 비교 검증합니다. 유지보수 절차는 버전별 공식 절차 확인이 필요합니다."
+ },
+ {
+  "id": "B7",
+  "domain": "nutanix",
+  "title": "신규 노드 확장 후 문제 (VLAN/디스크/라이선스/지원 매트릭스)",
+  "difficulty": "상급",
+  "minutes": 35,
+  "site": "가상 현장: SIM-IDC 서울 / NUT-CLUSTER-SIM-01",
+  "devices": [
+   "NUT-SIM-007 (ThinkAgile HX650 V3 CN, SIM-NUT-0007)"
+  ],
+  "vars": {
+   "N": 6
+  },
+  "briefing": "기존 6대(ThinkAgile HX3321)에 신규 노드 NTNX-SIM-07(ThinkAgile HX650 V3 CN)을 확장한 뒤 경고가 보입니다. 총 13노드 구성입니다.\n노드 인식, CPU/메모리/디스크, 네트워크, 라이선스/지원 구성, 데이터 보호를 점검하고 문제를 정리하세요. 혼합 노드 지원 여부는 이 프로그램이 확정하지 않으므로 공식 매트릭스를 확인했다고 기록하는 절차가 필요합니다.",
+  "state": {
+   "newn.net": "mismatch",
+   "newn.disk": "partial(4/6 인식)",
+   "newn.lic": "missing",
+   "newn.matrix": "미확인",
+   "newn.dp": "warning",
+   "lic.st": "warning(신규 노드 라이선스 미적용)",
+   "alerts": [
+    "[WARNING] New node NTNX-SIM-07: license not applied",
+    "[WARNING] New node disks partially detected (4/6)",
+    "[WARNING] New node network VLAN mismatch"
+   ]
+  },
+  "checks": {
+   "newnode": {
+    "req": true,
+    "cat": "general"
+   },
+   "cluster_status": {
+    "cat": "general"
+   },
+   "license": {
+    "req": true,
+    "cat": "scope"
+   },
+   "nic": {
+    "req": true,
+    "cat": "scope"
+   },
+   "matrix": {
+    "req": true,
+    "cat": "scope"
+   },
+   "ft": {
+    "req": true,
+    "cat": "protect"
+   },
+   "app": {
+    "req": true,
+    "cat": "impact"
+   }
+  },
+  "causes": [
+   {
+    "id": "multi_issue",
+    "label": "신규 노드에 복합 문제 (VLAN 불일치 + 디스크 일부 미인식 + 라이선스 미적용)",
+    "correct": true,
+    "why": "node show new 결과에서 세 항목이 비정상"
+   },
+   {
+    "id": "mixed_unsupported",
+    "label": "혼합 노드 구성이므로 지원되지 않는다",
+    "why": "지원 여부는 공식 매트릭스 확인 전에는 단정할 수 없습니다."
+   }
+  ],
+  "actions": [
+   {
+    "use": "check_matrix"
+   },
+   {
+    "use": "fix_n_vlan"
+   },
+   {
+    "use": "reseat_disk"
+   },
+   {
+    "use": "apply_license"
+   },
+   {
+    "use": "remove_node_force"
+   },
+   {
+    "use": "cluster_stop"
+   },
+   {
+    "use": "hold_wait"
+   }
+  ],
+  "timeline": [
+   {
+    "when": {
+     "newn.net": "ok",
+     "newn.disk": "ok",
+     "newn.lic": "ok"
+    },
+    "set": {
+     "newn.dp": "ok",
+     "lic.st": "ok",
+     "alerts": []
+    },
+    "msg": "신규 노드 구성 안정화: 데이터 보호 정상, 알람 해소"
+   }
+  ],
+  "verify": [
+   {
+    "label": "신규 노드 네트워크/디스크 정상",
+    "when": {
+     "newn.net": "ok",
+     "newn.disk": "ok"
+    }
+   },
+   {
+    "label": "라이선스/지원 구성 정상",
+    "when": {
+     "newn.lic": "ok",
+     "lic.st": "ok"
+    }
+   },
+   {
+    "label": "공식 지원 매트릭스 확인 기록",
+    "when": {
+     "newn.matrix": "확인 완료(공식 매트릭스 검토 - 가상 기록)"
+    }
+   },
+   {
+    "label": "데이터 보호 정상",
+    "when": {
+     "newn.dp": "ok"
+    }
+   },
+   {
+    "label": "애플리케이션 실제 기능 정상",
+    "when": {
+     "app.st": "ok"
+    }
+   }
+  ],
+  "post_checks": [
+   "newnode",
+   "license",
+   "app"
+  ],
+  "hints": [
+   "`node show new` 의 세 가지 비정상 항목을 각각 해결하세요.",
+   "혼합 노드 지원 여부는 단정하지 말고 공식 매트릭스 확인을 기록합니다.",
+   "모든 항목 해결 후 `wait` 로 안정화를 확인하세요."
+  ],
+  "walkthrough": [
+   "node show new / license status / ahv nic status / support-matrix status",
+   "check_matrix 로 공식 지원 매트릭스 확인 기록",
+   "approve → fix_n_vlan, apply_license / reseat_disk",
+   "wait → node show new / license / app test 재확인 → verify"
+  ],
+  "explain": "신규 노드는 VLAN 불일치, 디스크 일부 미인식, 라이선스 미적용이 동시에 있었습니다. 각각 해결하고, 노드 혼합 지원은 공식 지원 매트릭스를 확인해야 하며 이 프로그램은 확정하지 않습니다. 마지막으로 데이터 보호와 애플리케이션 기능까지 검증합니다."
+ }
+]

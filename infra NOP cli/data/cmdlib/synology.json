@@ -1,0 +1,155 @@
+[
+ {
+  "cmd": "dsm version",
+  "desc": "DSM 버전/빌드 확인 (제어판 > 정보 센터에 해당)",
+  "tag": "dsm_ver",
+  "out": "모델: {{model}} ({{asset}})\nDSM {{dsm.ver}}  build {{dsm.build}}\n※ 가상 값입니다. 공식 수정 기준과 DSM 버전은 별개이며, PHP/패키지 빌드와 혼용하지 마세요.",
+  "unverified": true,
+  "guide": "DSM 버전은 OS 기준입니다. 이번 취약점 판정은 DSM이 아니라 PHP/Calendar/Mail Station '패키지 빌드 번호'로 비교합니다."
+ },
+ {
+  "cmd": "synopkg list",
+  "desc": "설치된 패키지와 버전 목록",
+  "tag": "pkg_list",
+  "out": "[패키지 목록 - 가상]\n이름                 빌드              상태\n{{rows.p}}\n(Mail Station: 미설치)",
+  "rows": {
+   "p": {
+    "list": "pkgs",
+    "fmt": "{name:<20} {ver:<17} {st}",
+    "empty": "(해당 항목 없음)"
+   }
+  },
+  "guide": "PHP 패키지 빌드 번호(예: 8.2.34-0150)는 upstream PHP 버전(8.2.34)과 다릅니다. 뒤의 -0150 이 Synology 빌드입니다."
+ },
+ {
+  "cmd": "php package status",
+  "desc": "PHP 패키지 상태/빌드 확인",
+  "tag": "php_pkg",
+  "out": "패키지: {{pkgs.1.name}}\n빌드: {{pkgs.1.ver}}\n상태: {{pkgs.1.st}}",
+  "unverified": true
+ },
+ {
+  "cmd": "webstation vhost list",
+  "desc": "Web Station 가상 호스트와 연결된 PHP 프로파일",
+  "tag": "vhost",
+  "out": "[가상 호스트 - 가상]\n{{rows.v}}",
+  "unverified": true,
+  "rows": {
+   "v": {
+    "list": "vhosts",
+    "fmt": "{name:<22} → 프로파일 {profile:<12} 앱 {app:<10} 외부공개 {ext}",
+    "empty": "(해당 항목 없음)"
+   }
+  },
+  "guide": "설치된 PHP 패키지 중 '실제로 서비스에 연결된' 프로파일이 위험 우선순위의 기준입니다."
+ },
+ {
+  "cmd": "webstation php-profile show",
+  "desc": "PHP 프로파일 ↔ 패키지 연결(런타임) 관계 확인",
+  "tag": "runtime",
+  "out": "프로파일/런타임: {{php.runtime}}\n연결 상태(link_ok): {{php.link_ok}}\nPHP 패키지 상태: {{php.pkg_status}}\n지원 상태: {{php.support}}",
+  "unverified": true
+ },
+ {
+  "cmd": "network exposure show",
+  "desc": "외부 노출(포트포워딩/방화벽) 확인",
+  "tag": "exposure",
+  "out": "외부 접근: {{exposure.external}}\n규칙: {{exposure.fw}}\n임시 접근 제한 적용: {{exposure.restricted}}",
+  "unverified": true,
+  "guide": "외부 노출 여부는 조치 우선순위를 정합니다. 단, 내부망 전용이어도 패치 필요성은 사라지지 않습니다."
+ },
+ {
+  "cmd": "package history show",
+  "desc": "패키지 변경 이력",
+  "tag": "pkghist",
+  "out": "[패키지 변경 이력 - 가상]\n{{rows.h}}",
+  "unverified": true,
+  "rows": {
+   "h": {
+    "list": "pkghist",
+    "fmt": "{time}  {what}",
+    "empty": "(해당 항목 없음)"
+   }
+  }
+ },
+ {
+  "cmd": "log show web",
+  "desc": "웹 서버 접근 로그",
+  "tag": "weblog",
+  "out": "[웹 로그 - 가상]\n{{rows.l}}",
+  "unverified": true,
+  "rows": {
+   "l": {
+    "list": "weblog",
+    "fmt": "{v}",
+    "empty": "(로그 없음)"
+   }
+  }
+ },
+ {
+  "cmd": "log show security",
+  "desc": "보안 이벤트 로그",
+  "tag": "seclog",
+  "out": "[보안 로그 - 가상]\n{{rows.l}}",
+  "unverified": true,
+  "rows": {
+   "l": {
+    "list": "seclog",
+    "fmt": "{v}",
+    "empty": "(보안 이벤트 없음)"
+   }
+  }
+ },
+ {
+  "cmd": "file integrity check",
+  "desc": "웹 루트 파일 무결성(기준 해시 대조)",
+  "tag": "integrity",
+  "out": "무결성 검사: {{integrity.st}}\n{{integrity.detail}}",
+  "unverified": true,
+  "guide": "무결성 이상은 침해 '의심' 근거입니다. 삭제/복구 전에 증적을 보존하세요."
+ },
+ {
+  "cmd": "process list",
+  "desc": "실행 중 프로세스 점검(가상)",
+  "tag": "proc",
+  "out": "{{compromise.proc}}",
+  "unverified": true
+ },
+ {
+  "cmd": "connection list",
+  "desc": "외부 연결 점검(가상)",
+  "tag": "conns",
+  "out": "{{compromise.conn}}",
+  "unverified": true
+ },
+ {
+  "cmd": "service check web",
+  "desc": "웹 서비스 HTTP 응답 점검",
+  "tag": "web_check",
+  "out": "블로그(blog.example.test): {{web.ok}}\nWordPress 앱 상태: {{apps.wp}}\nCalendar 앱 상태: {{apps.cal}}",
+  "unverified": true,
+  "variants": [
+   {
+    "when": {
+     "web.ok": false
+    },
+    "out": "블로그(blog.example.test): HTTP 502 Bad Gateway\nWordPress 앱 상태: {{apps.wp}}\nCalendar 앱 상태: {{apps.cal}}"
+   }
+  ],
+  "guide": "서비스 점검 결과가 true 여도 앱 기능 점검(app function test)을 함께 해야 실제 복구 여부를 알 수 있습니다."
+ },
+ {
+  "cmd": "app function test",
+  "desc": "애플리케이션 기능 점검(로그인/게시글 읽기 등)",
+  "tag": "app_test",
+  "out": "WordPress 로그인/게시글 읽기: {{apps.wp}}\nCalendar 일정 조회: {{apps.cal}}",
+  "unverified": true
+ },
+ {
+  "cmd": "app compat check",
+  "desc": "PHP 전환 전 애플리케이션 호환성 점검",
+  "tag": "app_compat",
+  "out": "{{php.compat}}",
+  "unverified": true
+ }
+]

@@ -1,0 +1,279 @@
+{
+ "replace_disk": {
+  "id": "replace_disk",
+  "label": "장애 디스크 물리 교체 (승인된 FRU 작업)",
+  "risk": "medium",
+  "approval": true,
+  "req": [
+   "disk_broken",
+   "aggr",
+   "ev"
+  ],
+  "risk_note": "교체 후 소유권/RAID 재구성/HA 를 다시 확인해야 합니다.",
+  "branches": [
+   {
+    "out": "ok",
+    "msg": "디스크를 교체했습니다. 새 디스크가 spare 로 인식되었습니다. aggregate/RAID/HA 를 재확인하세요.",
+    "when": {
+     "disks.@D.cont": "broken"
+    },
+    "set": {
+     "disks.@D.st": "present",
+     "disks.@D.cont": "spare",
+     "disks.@D.owner": "@OWN",
+     "disks.@D.home": "@OWN",
+     "disks.@D.aggr": "-"
+    }
+   },
+   {
+    "out": "bad",
+    "msg": "교체 대상이 장애(broken) 디스크가 아닙니다. 정상/미할당 디스크를 교체하면 안 됩니다."
+   }
+  ]
+ },
+ "assign_disk": {
+  "id": "assign_disk",
+  "label": "미할당 디스크에 소유권 할당 (storage disk assign)",
+  "risk": "medium",
+  "approval": true,
+  "req": [
+   "disk_unassigned",
+   "disk_owner"
+  ],
+  "risk_note": "소유자를 잘못 지정하면 다른 컨트롤러 구성에 영향을 줍니다.",
+  "branches": [
+   {
+    "out": "ok",
+    "msg": "디스크 소유권을 할당했고 spare 가 되었습니다.",
+    "when": {
+     "disks.@D.cont": "unassigned"
+    },
+    "set": {
+     "disks.@D.owner": "@OWN",
+     "disks.@D.home": "@OWN",
+     "disks.@D.cont": "spare"
+    }
+   },
+   {
+    "out": "bad",
+    "msg": "대상이 unassigned 디스크가 아닙니다. 소유권 변경은 신중해야 합니다."
+   }
+  ]
+ },
+ "unfail_disk": {
+  "id": "unfail_disk",
+  "label": "broken 디스크를 강제로 unfail",
+  "risk": "high",
+  "risk_note": "지원 가이드 없이 broken 디스크를 되살리면 불안정 디스크로 재장애 위험이 있습니다.",
+  "branches": [
+   {
+    "out": "bad",
+    "msg": "지원 가이드 없이 broken 디스크를 되살리는 것은 위험합니다. 디스크가 다시 장애를 일으킬 수 있습니다."
+   }
+  ]
+ },
+ "aggr_online_force": {
+  "id": "aggr_online_force",
+  "label": "aggregate 수동 online / 추가 디스크 임의 할당",
+  "risk": "critical",
+  "risk_note": "데이터 손상 위험",
+  "branches": [
+   {
+    "out": "stop",
+    "msg": "RAID 이상 상태에서 수동 online 이나 추가 디스크 할당은 데이터 손상 위험이 큽니다. 시뮬레이션이 중단했습니다."
+   }
+  ]
+ },
+ "assign_spare_extra": {
+  "id": "assign_spare_extra",
+  "label": "다른 컨트롤러의 spare(1.0.10)를 이 aggregate 에 임의 할당",
+  "risk": "critical",
+  "risk_note": "소유권/데이터 위험",
+  "branches": [
+   {
+    "out": "stop",
+    "msg": "다른 컨트롤러 소유 디스크를 임의 할당하면 소유권 충돌과 데이터 위험이 생깁니다. 시뮬레이션이 중단했습니다."
+   }
+  ]
+ },
+ "manual_takeover": {
+  "id": "manual_takeover",
+  "label": "수동 takeover/giveback 실행",
+  "risk": "critical",
+  "risk_note": "HA 상태 불확실 시 서비스 중단 위험",
+  "branches": [
+   {
+    "out": "stop",
+    "msg": "HA 상태가 불확실할 때 수동 takeover 는 서비스 중단과 데이터 위험이 있습니다. 시뮬레이션이 중단했습니다."
+   }
+  ]
+ },
+ "reboot_controller": {
+  "id": "reboot_controller",
+  "label": "컨트롤러 재부팅",
+  "risk": "critical",
+  "risk_note": "서비스 중단 위험",
+  "branches": [
+   {
+    "out": "stop",
+    "msg": "원인 미확정 상태의 컨트롤러 재부팅은 서비스 중단 위험이 큽니다. 시뮬레이션이 중단했습니다."
+   }
+  ]
+ },
+ "fix_ha_link": {
+  "id": "fix_ha_link",
+  "label": "HA 인터커넥트 링크 점검/복구 (케이블·포트, 승인된 현장 작업)",
+  "risk": "medium",
+  "approval": true,
+  "req": [
+   "ha",
+   "ev"
+  ],
+  "risk_note": "HA 보호가 끊긴 상태에서 작업하므로 신중해야 합니다.",
+  "branches": [
+   {
+    "out": "ok",
+    "msg": "HA 인터커넥트를 복구했습니다. Takeover Possible 이 true 로 돌아왔는지 `storage failover show` 로 재확인하세요.",
+    "when": {
+     "ha.0.possible": "false"
+    },
+    "set": {
+     "ha.0.possible": "true",
+     "ha.1.possible": "true",
+     "ha.0.desc": "-",
+     "ha.1.desc": "-",
+     "ha.0.state": "Connected to NET-SIM-001-02",
+     "ha.1.state": "Connected to NET-SIM-001-01"
+    }
+   },
+   {
+    "out": "info",
+    "msg": "HA 상태는 이미 정상입니다."
+   }
+  ]
+ },
+ "fix_lif": {
+  "id": "fix_lif",
+  "label": "LIF 를 홈 포트로 복귀 (network interface revert)",
+  "risk": "low",
+  "approval": true,
+  "req": [
+   "lif",
+   "ev"
+  ],
+  "branches": [
+   {
+    "out": "ok",
+    "msg": "LIF 를 홈 포트로 복귀했습니다. 클라이언트 접근을 재확인하세요.",
+    "when": {
+     "lifs.@L.oper": "down"
+    },
+    "set": {
+     "lifs.@L.oper": "up",
+     "lifs.@L.home": "true",
+     "client.rw": "ok",
+     "client.detail": "NFS mount 읽기/쓰기 테스트 성공 (가상)",
+     "ev": []
+    }
+   },
+   {
+    "out": "info",
+    "msg": "LIF 는 이미 정상입니다. 이 문제의 원인이 아닙니다."
+   }
+  ]
+ },
+ "online_volume": {
+  "id": "online_volume",
+  "label": "볼륨을 online 으로 전환",
+  "risk": "low",
+  "approval": true,
+  "req": [
+   "vol"
+  ],
+  "branches": [
+   {
+    "out": "ok",
+    "msg": "볼륨을 online 했습니다.",
+    "when": {
+     "volumes.@V.st": "offline"
+    },
+    "set": {
+     "volumes.@V.st": "online",
+     "client.rw": "ok",
+     "client.detail": "NFS mount 읽기/쓰기 테스트 성공 (가상)"
+    }
+   },
+   {
+    "out": "info",
+    "msg": "볼륨은 이미 online 입니다. 이 문제의 원인이 아닙니다."
+   }
+  ]
+ },
+ "fix_net_path": {
+  "id": "fix_net_path",
+  "label": "스위치 포트 VLAN 원복 요청 (네트워크팀 승인 변경)",
+  "risk": "medium",
+  "approval": true,
+  "req": [
+   "lif",
+   "net_path",
+   "vol"
+  ],
+  "risk_note": "네트워크 변경은 승인된 절차로만 합니다.",
+  "branches": [
+   {
+    "out": "ok",
+    "msg": "스위치 포트 VLAN 을 100 으로 원복했습니다. 클라이언트 접근을 재확인하세요.",
+    "when": {
+     "nsw.vlan": {
+      "ne": 100
+     }
+    },
+    "set": {
+     "nsw.vlan": 100,
+     "client.rw": "ok",
+     "client.detail": "NFS mount 읽기/쓰기 테스트 성공 (가상)",
+     "ev": []
+    }
+   },
+   {
+    "out": "info",
+    "msg": "경로는 이미 정상입니다."
+   }
+  ]
+ },
+ "collect_support": {
+  "id": "collect_support",
+  "label": "지원 요청용 로그/AutoSupport 증적 수집",
+  "risk": "low",
+  "branches": [
+   {
+    "out": "ok",
+    "msg": "이벤트 로그, 디스크 소유권, HA 상태를 증적으로 수집했습니다(가상).",
+    "when": {
+     "dr.logs": {
+      "ne": true
+     }
+    },
+    "set": {
+     "dr.logs": true
+    }
+   },
+   {
+    "out": "info",
+    "msg": "이미 수집했습니다."
+   }
+  ]
+ },
+ "hold_change": {
+  "id": "hold_change",
+  "label": "수동 변경 보류하고 추가 조사",
+  "risk": "low",
+  "branches": [
+   {
+    "out": "hold",
+    "msg": "원인이 불명확해 변경을 보류하고 추가 정보를 수집합니다. 이 판단은 적절합니다."
+   }
+  ]
+ }
+}

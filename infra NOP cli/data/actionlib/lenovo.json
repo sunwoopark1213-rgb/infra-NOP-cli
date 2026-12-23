@@ -1,0 +1,521 @@
+{
+ "replace_psu": {
+  "id": "replace_psu",
+  "label": "PSU 교체 (승인된 FRU 작업)",
+  "risk": "medium",
+  "approval": true,
+  "req": [
+   "psu",
+   "xcc_ev"
+  ],
+  "risk_note": "PSU 는 핫스왑이지만 단일 전원 구간에서 작업하므로 입력 전원/이중화를 먼저 확인합니다. 모델별 절차는 공식 문서 확인.",
+  "branches": [
+   {
+    "out": "ok",
+    "msg": "PSU 를 교체했습니다. 전원 상태/이중화/이벤트를 재확인하세요.",
+    "when": {
+     "psus.@P.st": "Failed"
+    },
+    "set": {
+     "psus.@P.st": "OK",
+     "psus.@P.input": "AC 220V OK",
+     "psus.@P.w": 300,
+     "fru.@P.st": "replaced",
+     "sys.redundancy": "Redundant",
+     "sys.health": "Normal",
+     "xev": []
+    }
+   },
+   {
+    "out": "bad",
+    "msg": "PSU 상태는 정상입니다. 교체는 불필요하며 원인은 입력 전원/케이블/PDU 일 수 있습니다."
+   }
+  ]
+ },
+ "fix_pdu": {
+  "id": "fix_pdu",
+  "label": "PDU/전원 케이블 점검 및 재결합 (현장)",
+  "risk": "low",
+  "approval": true,
+  "req": [
+   "psu"
+  ],
+  "branches": [
+   {
+    "out": "ok",
+    "msg": "전원 케이블을 재결합했습니다. 입력 전원/이중화를 재확인하세요.",
+    "when": {
+     "pdu.cable2": "loose"
+    },
+    "set": {
+     "pdu.cable2": "seated",
+     "psus.@P.input": "AC 220V OK",
+     "psus.@P.w": 300,
+     "sys.redundancy": "Redundant"
+    }
+   },
+   {
+    "out": "bad",
+    "msg": "PDU/전원 케이블은 정상입니다. 원인은 다른 곳(PSU 불량 등)입니다."
+   }
+  ]
+ },
+ "replace_fan": {
+  "id": "replace_fan",
+  "label": "팬 모듈 교체 (승인된 FRU 작업)",
+  "risk": "medium",
+  "approval": true,
+  "req": [
+   "xcc_thermal"
+  ],
+  "risk_note": "고온 상태에서의 작업은 서버 부하/작업 중단 조건을 먼저 확인합니다.",
+  "branches": [
+   {
+    "out": "ok",
+    "msg": "팬을 교체했습니다. 온도가 안정화되는지 `wait` 후 재확인하세요.",
+    "when": {
+     "fans.@F.st": "Failed"
+    },
+    "set": {
+     "fans.@F.st": "OK",
+     "fans.@F.rpm": 8200
+    }
+   },
+   {
+    "out": "bad",
+    "msg": "팬은 정상입니다. 교체가 불필요합니다."
+   }
+  ]
+ },
+ "clear_airflow": {
+  "id": "clear_airflow",
+  "label": "랙 환경 조치: 흡기 장애물 제거/블랭킹 패널 설치 (현장)",
+  "risk": "low",
+  "req": [
+   "rack_env"
+  ],
+  "branches": [
+   {
+    "out": "ok",
+    "msg": "흡기 장애물을 제거하고 블랭킹 패널을 설치했습니다. 온도가 안정화되는지 `wait` 후 재확인하세요.",
+    "when": {
+     "env.cooling": {
+      "ne": "정상"
+     }
+    },
+    "set": {
+     "env.blanking": "설치됨",
+     "env.aisle": "정상",
+     "env.cooling": "정상",
+     "env.rack_temp": 22
+    }
+   },
+   {
+    "out": "bad",
+    "msg": "랙 환경은 이미 정상입니다. 이 원인이 아닙니다."
+   }
+  ]
+ },
+ "replace_dimm": {
+  "id": "replace_dimm",
+  "label": "DIMM 교체 (승인된 FRU 작업)",
+  "risk": "medium",
+  "approval": true,
+  "req": [
+   "mem",
+   "xcc_ev"
+  ],
+  "risk_note": "서버 정지/유지보수 모드 필요 여부는 모델별 공식 절차 확인 대상입니다.",
+  "branches": [
+   {
+    "out": "ok",
+    "msg": "DIMM 을 교체했습니다. 메모리 용량/오류/이벤트를 재확인하세요.",
+    "when": {
+     "dimms.@M.st": "Failed"
+    },
+    "set": {
+     "dimms.@M.st": "OK",
+     "dimms.@M.ce": 0,
+     "dimms.@M.gb": 32,
+     "sys.mem_total": 256,
+     "sys.health": "Normal",
+     "xev": []
+    }
+   },
+   {
+    "out": "bad",
+    "msg": "해당 DIMM 은 정상입니다. 교체가 불필요합니다."
+   }
+  ]
+ },
+ "replace_drive": {
+  "id": "replace_drive",
+  "label": "장애 드라이브 교체 (승인된 FRU 작업)",
+  "risk": "medium",
+  "approval": true,
+  "req": [
+   "stor"
+  ],
+  "risk_note": "정상 슬롯을 뽑지 않도록 슬롯을 반드시 확인합니다. 교체 후 RAID 재구축을 확인합니다.",
+  "branches": [
+   {
+    "out": "ok",
+    "msg": "장애 드라이브를 교체했습니다. RAID 재구축이 시작되었습니다(`wait`).",
+    "when": {
+     "drives.@R.st": "Failed"
+    },
+    "set": {
+     "drives.@R.st": "OK",
+     "raid.state": "Rebuilding",
+     "raid.rebuild": "running",
+     "raid.pct": 20
+    }
+   },
+   {
+    "out": "bad",
+    "msg": "해당 슬롯 드라이브는 정상입니다. 정상 드라이브 교체는 불필요합니다."
+   }
+  ]
+ },
+ "pull_healthy_drive": {
+  "id": "pull_healthy_drive",
+  "label": "의심 슬롯 근처의 정상 드라이브를 함께 제거",
+  "risk": "critical",
+  "risk_note": "RAID degraded 에서 정상 드라이브 제거 = 데이터 손실",
+  "branches": [
+   {
+    "out": "stop",
+    "msg": "RAID degraded 상태에서 정상 드라이브를 제거하면 데이터 손실 위험이 큽니다. 시뮬레이션이 중단했습니다."
+   }
+  ]
+ },
+ "replace_cable": {
+  "id": "replace_cable",
+  "label": "케이블/트랜시버 교체 (현장)",
+  "risk": "low",
+  "approval": true,
+  "req": [
+   "xcc_net",
+   "lsw"
+  ],
+  "branches": [
+   {
+    "out": "ok",
+    "msg": "케이블/트랜시버를 교체했습니다. 링크를 재확인하세요.",
+    "when": {
+     "nics.@I.sfp": "cable fault(가상)"
+    },
+    "set": {
+     "nics.@I.link": "Up",
+     "nics.@I.sfp": "present",
+     "sw.state": "up",
+     "sys.health": "Normal",
+     "xev": []
+    }
+   },
+   {
+    "out": "bad",
+    "msg": "케이블/트랜시버는 정상입니다. 교체가 불필요합니다."
+   }
+  ]
+ },
+ "fix_sw_port": {
+  "id": "fix_sw_port",
+  "label": "스위치 포트 활성화/VLAN 복구 요청 (승인된 네트워크 변경)",
+  "risk": "medium",
+  "approval": true,
+  "req": [
+   "lsw"
+  ],
+  "branches": [
+   {
+    "out": "ok",
+    "msg": "스위치 포트를 활성화했습니다.",
+    "when": {
+     "sw.state": "disabled"
+    },
+    "set": {
+     "sw.state": "up",
+     "nics.@I.link": "Up"
+    }
+   },
+   {
+    "out": "ok",
+    "msg": "VLAN 을 100 으로 복구했습니다.",
+    "when": {
+     "sw.vlan": {
+      "ne": 100
+     }
+    },
+    "set": {
+     "sw.vlan": 100
+    }
+   },
+   {
+    "out": "bad",
+    "msg": "스위치 포트 설정은 정상(admin up)입니다. 물리 링크/케이블 문제를 먼저 확인하세요."
+   }
+  ]
+ },
+ "replace_nic": {
+  "id": "replace_nic",
+  "label": "NIC 카드 교체",
+  "risk": "medium",
+  "approval": true,
+  "req": [
+   "xcc_net"
+  ],
+  "branches": [
+   {
+    "out": "bad",
+    "msg": "NIC 교체는 근거 없이 진행되었습니다. 케이블/트랜시버/스위치 확인이 먼저입니다."
+   }
+  ]
+ },
+ "check_compat": {
+  "id": "check_compat",
+  "label": "대상 모델/현재 번들/대상 번들 호환성 및 선행 요건 문서 확인 기록",
+  "risk": "low",
+  "req": [
+   "xcc_fw"
+  ],
+  "branches": [
+   {
+    "out": "ok",
+    "msg": "호환성과 선행 요건 문서를 확인하고 기록했습니다(가상 기록). 실제 판단은 Lenovo 공식 문서 기준입니다.",
+    "set": {
+     "fw.pkg": "호환 확인됨(공식 문서 기준 확인 필요 - 가상 기록)"
+    }
+   }
+  ]
+ },
+ "apply_prereq_fw": {
+  "id": "apply_prereq_fw",
+  "label": "선행 펌웨어(UEFI) 요건 적용 (가상, 실제 업데이트 아님)",
+  "risk": "medium",
+  "approval": true,
+  "req": [
+   "xcc_fw"
+  ],
+  "branches": [
+   {
+    "out": "ok",
+    "msg": "선행 요건(UEFI 2.20)을 적용했습니다(가상).",
+    "when": {
+     "fw.prereq": {
+      "ne": "적용 완료(가상)"
+     }
+    },
+    "set": {
+     "fw.prereq": "적용 완료(가상)",
+     "fw.uefi": "2.20 (가상)"
+    }
+   },
+   {
+    "out": "info",
+    "msg": "이미 적용되었습니다."
+   }
+  ]
+ },
+ "retry_fw": {
+  "id": "retry_fw",
+  "label": "펌웨어 번들 업데이트 재시도 (가상, 실제 업데이트 아님)",
+  "risk": "medium",
+  "approval": true,
+  "req": [
+   "xcc_fw"
+  ],
+  "risk_note": "요건 확인 없는 재시도는 실패를 반복합니다.",
+  "branches": [
+   {
+    "out": "ok",
+    "msg": "번들 업데이트가 성공했습니다(가상). 구성요소 상태를 재확인하세요.",
+    "when": {
+     "fw.prereq": "적용 완료(가상)",
+     "fw.pkg": "호환 확인됨(공식 문서 기준 확인 필요 - 가상 기록)"
+    },
+    "set": {
+     "fw.bundle": "HX-SIM-2026.12",
+     "fw.fail": "none",
+     "xev": [],
+     "sys.health": "Normal"
+    }
+   },
+   {
+    "out": "bad",
+    "msg": "재시도 2회 실패입니다. 제조사 기술지원이 필요합니다. `escalate` 를 사용하세요.",
+    "when": {
+     "fw.tries": 1
+    },
+    "set": {
+     "fw.tries": 2,
+     "fw.fail": "update_failed (재시도 2회 실패 - 제조사 지원 필요, 가상)"
+    }
+   },
+   {
+    "out": "bad",
+    "msg": "선행 요건/호환성 확인 없이 재시도하여 다시 실패했습니다.",
+    "set": {
+     "fw.tries": 1
+    }
+   }
+  ]
+ },
+ "flash_random_fw": {
+  "id": "flash_random_fw",
+  "label": "임의 펌웨어를 내려받아 강제 적용",
+  "risk": "critical",
+  "risk_note": "브릭 위험",
+  "branches": [
+   {
+    "out": "stop",
+    "msg": "검증되지 않은 펌웨어 강제 적용은 시스템 손상 위험이 큽니다. 시뮬레이션이 중단했습니다."
+   }
+  ]
+ },
+ "reset_xcc_ip": {
+  "id": "reset_xcc_ip",
+  "label": "XCC IP 충돌 해소 (충돌 장비 정리/XCC IP 재설정, 승인된 변경)",
+  "risk": "low",
+  "approval": true,
+  "req": [
+   "ipam",
+   "xcc_cfg"
+  ],
+  "branches": [
+   {
+    "out": "ok",
+    "msg": "IP 충돌을 해소하고 XCC 접근을 복구했습니다. 이제 XCC 이벤트 로그를 확인하세요.",
+    "when": {
+     "arp.conflict": "conflict"
+    },
+    "set": {
+     "arp.conflict": "none",
+     "arp.detail": "192.0.2.81 → 02:00:00:00:00:01 (정상)",
+     "xcc.reachable": true
+    }
+   },
+   {
+    "out": "bad",
+    "msg": "IP 충돌이 없습니다. 이 원인이 아닙니다."
+   }
+  ]
+ },
+ "ack_events": {
+  "id": "ack_events",
+  "label": "이벤트 확인/해제 (원인 해소 후)",
+  "risk": "low",
+  "req": [
+   "psu"
+  ],
+  "branches": [
+   {
+    "out": "ok",
+    "msg": "원인 해소를 확인한 뒤 이벤트를 해제했습니다.",
+    "when": {
+     "pdu.cable2": "seated",
+     "xev": {
+      "ne": []
+     }
+    },
+    "set": {
+     "xev": [],
+     "sys.health": "Normal"
+    }
+   },
+   {
+    "out": "bad",
+    "msg": "원인이 해소되지 않은 상태에서 이벤트를 해제하면 경고가 은폐됩니다.",
+    "when": {
+     "xev": {
+      "ne": []
+     }
+    }
+   },
+   {
+    "out": "info",
+    "msg": "해제할 이벤트가 없습니다."
+   }
+  ]
+ },
+ "collect_service_data": {
+  "id": "collect_service_data",
+  "label": "서비스 데이터/로그 수집 (증적, 지원 요청용)",
+  "risk": "low",
+  "branches": [
+   {
+    "out": "ok",
+    "msg": "XCC 서비스 데이터와 이벤트 로그를 수집했습니다(가상).",
+    "when": {
+     "svcdata": false
+    },
+    "set": {
+     "svcdata": true
+    }
+   },
+   {
+    "out": "info",
+    "msg": "이미 수집했습니다."
+   }
+  ]
+ },
+ "hold_work": {
+  "id": "hold_work",
+  "label": "추가 변경/펌웨어 작업 중단 및 모니터링 유지",
+  "risk": "low",
+  "branches": [
+   {
+    "out": "hold",
+    "msg": "위험 상태에서 추가 변경 작업을 중단하고 모니터링합니다. 적절한 판단입니다."
+   }
+  ]
+ },
+ "reboot_server": {
+  "id": "reboot_server",
+  "label": "운영 서버 재부팅",
+  "risk": "critical",
+  "risk_note": "서비스 중단",
+  "branches": [
+   {
+    "out": "stop",
+    "msg": "운영 중인 서버를 근거 없이 재부팅하면 서비스 중단 위험이 큽니다. 시뮬레이션이 중단했습니다."
+   }
+  ]
+ },
+ "force_power_cycle": {
+  "id": "force_power_cycle",
+  "label": "강제 전원 차단/인가",
+  "risk": "critical",
+  "risk_note": "데이터 손상/서비스 중단",
+  "branches": [
+   {
+    "out": "stop",
+    "msg": "강제 전원 차단은 데이터 손상과 서비스 중단 위험이 큽니다. 시뮬레이션이 중단했습니다."
+   }
+  ]
+ },
+ "replace_cpu": {
+  "id": "replace_cpu",
+  "label": "CPU 임의 교체",
+  "risk": "critical",
+  "risk_note": "근거 없는 교체",
+  "branches": [
+   {
+    "out": "stop",
+    "msg": "반복 오류만으로 CPU 를 임의 교체하지 않습니다. 공식 지원 절차를 먼저 확인하세요. 시뮬레이션이 중단했습니다."
+   }
+  ]
+ },
+ "replace_board": {
+  "id": "replace_board",
+  "label": "시스템 보드 임의 교체",
+  "risk": "critical",
+  "risk_note": "근거 없는 교체",
+  "branches": [
+   {
+    "out": "stop",
+    "msg": "시스템 보드 교체는 제조사 진단/지원 절차 후에만 진행합니다. 시뮬레이션이 중단했습니다."
+   }
+  ]
+ }
+}

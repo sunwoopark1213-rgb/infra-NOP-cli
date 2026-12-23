@@ -1,0 +1,212 @@
+[
+ {
+  "cmd": "storage disk show",
+  "desc": "전체 디스크 목록 (컨테이너 유형, 소유자)",
+  "tag": "disk_show",
+  "out": "Disk     Type  Container   Owner            State\n{{rows.d}}",
+  "rows": {
+   "d": {
+    "list": "disks",
+    "fmt": "{name:<8} {type:<5} {cont:<11} {owner:<16} {st}",
+    "empty": "(해당 항목 없음)"
+   }
+  },
+  "guide": "Container Type 이 broken 이면 장애, unassigned 이면 소유자가 없는 디스크입니다. 두 상태는 원인과 조치가 전혀 다릅니다."
+ },
+ {
+  "cmd": "storage disk show -container-type broken",
+  "desc": "장애(broken) 디스크만 조회",
+  "tag": "disk_broken",
+  "out": "Disk     Type  Container   Owner            State\n{{rows.d}}",
+  "rows": {
+   "d": {
+    "list": "disks",
+    "fmt": "{name:<8} {type:<5} {cont:<11} {owner:<16} {st}",
+    "empty": "There are no entries matching your query.",
+    "where": {
+     "cont": "broken"
+    }
+   }
+  }
+ },
+ {
+  "cmd": "storage disk show -container-type unassigned",
+  "desc": "미할당(unassigned) 디스크만 조회",
+  "tag": "disk_unassigned",
+  "out": "Disk     Type  Container   Owner            State\n{{rows.d}}",
+  "rows": {
+   "d": {
+    "list": "disks",
+    "fmt": "{name:<8} {type:<5} {cont:<11} {owner:<16} {st}",
+    "empty": "There are no entries matching your query.",
+    "where": {
+     "cont": "unassigned"
+    }
+   }
+  }
+ },
+ {
+  "cmd": "storage disk show -ownership",
+  "desc": "디스크 소유권(현재 소유자/홈 소유자) 조회",
+  "tag": "disk_owner",
+  "out": "Disk     Aggregate     Home             Owner\n{{rows.d}}",
+  "rows": {
+   "d": {
+    "list": "disks",
+    "fmt": "{name:<8} {aggr:<13} {home:<16} {owner}",
+    "empty": "(해당 항목 없음)"
+   }
+  },
+  "guide": "Home 과 Owner 가 다르면 소유권 불일치입니다. 원인이 불명확하면 임의로 소유권을 바꾸지 않습니다."
+ },
+ {
+  "cmd": "storage aggregate show",
+  "desc": "aggregate 상태/RAID 상태",
+  "tag": "aggr",
+  "out": "Aggregate   Size   Avail State   Node             RAID Status\n{{rows.a}}",
+  "rows": {
+   "a": {
+    "list": "aggrs",
+    "fmt": "{name:<11} {size:<6} {avail:<5} {state:<7} {node:<16} {raid}",
+    "empty": "(해당 항목 없음)"
+   }
+  }
+ },
+ {
+  "cmd": "storage aggregate show-status",
+  "desc": "aggregate 의 RAID 그룹 구성 디스크 상태",
+  "tag": "raid_status",
+  "out": "[RAID 구성 디스크]\n{{rows.d}}",
+  "unverified": true,
+  "rows": {
+   "d": {
+    "list": "disks",
+    "fmt": "{aggr:<10} {name:<8} {cont:<11} {st}",
+    "empty": "(없음)",
+    "where": {
+     "aggr": [
+      "aggr1_n1",
+      "aggr1_n2"
+     ]
+    }
+   }
+  }
+ },
+ {
+  "cmd": "storage failover show",
+  "desc": "HA(스토리지 페일오버) 상태",
+  "tag": "ha",
+  "out": "Node             Partner          Takeover Possible  State / 설명\n{{rows.h}}",
+  "rows": {
+   "h": {
+    "list": "ha",
+    "fmt": "{node:<16} {partner:<16} {possible:<18} {state}  [{desc}]",
+    "empty": "(해당 항목 없음)"
+   }
+  },
+  "guide": "두 노드가 모두 Connected 처럼 보여도 Takeover Possible 이 false 이면 HA 보호가 되지 않는 상태입니다. 설명(Description)을 읽으세요."
+ },
+ {
+  "cmd": "event log show",
+  "desc": "이벤트 로그",
+  "tag": "ev",
+  "out": "[이벤트 로그 - 가상]\n{{rows.e}}",
+  "rows": {
+   "e": {
+    "list": "ev",
+    "fmt": "{v}",
+    "empty": "(이벤트 없음)"
+   }
+  }
+ },
+ {
+  "cmd": "volume show",
+  "desc": "볼륨 상태",
+  "tag": "vol",
+  "out": "Vserver   Volume      Aggregate  State   Size\n{{rows.v}}",
+  "rows": {
+   "v": {
+    "list": "volumes",
+    "fmt": "svm_sim1   {name:<11} {aggr:<10} {st:<7} {size}",
+    "empty": "(해당 항목 없음)"
+   }
+  }
+ },
+ {
+  "cmd": "vserver show",
+  "desc": "SVM 상태",
+  "tag": "svm",
+  "out": "SVM: {{svm.name}}   상태: {{svm.st}}",
+  "unverified": true
+ },
+ {
+  "cmd": "network interface show",
+  "desc": "LIF 상태 (admin/oper/home)",
+  "tag": "lif",
+  "out": "LIF        IP            Admin Oper Home Port\n{{rows.l}}",
+  "rows": {
+   "l": {
+    "list": "lifs",
+    "fmt": "{name:<10} {ip:<13} {admin:<5} {oper:<4} {home:<4} {port}",
+    "empty": "(해당 항목 없음)"
+   }
+  }
+ },
+ {
+  "cmd": "network port show",
+  "desc": "네트워크 포트 링크 상태",
+  "tag": "port",
+  "out": "{{rows.p}}",
+  "unverified": true,
+  "rows": {
+   "p": {
+    "list": "ports",
+    "fmt": "{node:<16} {port:<5} link {link}",
+    "empty": "(해당 항목 없음)"
+   }
+  }
+ },
+ {
+  "cmd": "system node show",
+  "desc": "컨트롤러 노드 상태",
+  "tag": "node",
+  "out": "{{rows.n}}",
+  "rows": {
+   "n": {
+    "list": "ctrls",
+    "fmt": "{name:<16} health {health:<5} eligible {eligible:<5} uptime {uptime}",
+    "empty": "(해당 항목 없음)"
+   }
+  }
+ },
+ {
+  "cmd": "network connectivity check",
+  "desc": "스토리지 경로(스위치 포트/VLAN) 점검 (가상 도구)",
+  "tag": "net_path",
+  "out": "스위치 포트 {{nsw.port}}: admin {{nsw.admin}} / oper {{nsw.oper}} / VLAN {{nsw.vlan}} (정상 기대값: 100)",
+  "unverified": true,
+  "guide": "스토리지 쪽 LIF/볼륨이 정상이어도 스위치 VLAN 이 틀리면 클라이언트는 접근할 수 없습니다. 스토리지 장애와 네트워크 장애를 구분하세요."
+ },
+ {
+  "cmd": "client check",
+  "desc": "클라이언트 읽기/쓰기 테스트 (가상)",
+  "tag": "client",
+  "out": "{{client.rw}}: {{client.detail}}",
+  "unverified": true,
+  "guide": "aggregate/HA 가 정상이어도 클라이언트 접근이 실패할 수 있습니다. 실제 서비스 접근까지 확인해야 복구입니다."
+ },
+ {
+  "cmd": "change log show",
+  "desc": "최근 변경 내역 (가상)",
+  "tag": "chg",
+  "out": "[최근 변경]\n{{rows.c}}",
+  "unverified": true,
+  "rows": {
+   "c": {
+    "list": "chg",
+    "fmt": "{v}",
+    "empty": "최근 변경 없음"
+   }
+  }
+ }
+]

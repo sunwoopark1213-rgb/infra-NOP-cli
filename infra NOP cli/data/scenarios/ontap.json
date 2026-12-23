@@ -1,0 +1,1073 @@
+[
+ {
+  "id": "C1",
+  "domain": "ontap",
+  "title": "디스크 장애 (소유권/컨테이너/aggregate 확인 후 교체)",
+  "difficulty": "중급",
+  "minutes": 25,
+  "site": "가상 현장: SIM-IDC 서울 / 스토리지 랙 R4",
+  "devices": [
+   "NET-SIM-001 (FAS8300, SIM-NET-0001)"
+  ],
+  "vars": {
+   "D": 5,
+   "A": 1,
+   "OWN": "NET-SIM-001-02"
+  },
+  "briefing": "NET-SIM-001 에서 디스크 1.0.5 장애 알람이 접수되었습니다. spare 가 대신 RAID 재구성을 하고 있습니다.\n디스크 이름/소유권/컨테이너 유형, aggregate/RAID 상태를 확인하고 교체 필요 여부를 판단해 복구한 뒤 사후 검증까지 완료하세요.",
+  "state": {
+   "disks.@D.st": "failed",
+   "disks.@D.cont": "broken",
+   "aggrs.@A.raid": "raid_dp, reconstruct 45%",
+   "ev": [
+    "2026-10-27 08:11:04 [raid.disk.failed] Disk 1.0.5 failed (owner NET-SIM-001-02) (가상)",
+    "2026-10-27 08:11:20 [raid.rg.recons.start] Reconstruction started on aggr1_n2 using spare 1.0.11 (가상)"
+   ]
+  },
+  "checks": {
+   "disk_broken": {
+    "req": true,
+    "cat": "general"
+   },
+   "disk_owner": {
+    "req": true,
+    "cat": "general"
+   },
+   "ev": {
+    "cat": "general"
+   },
+   "aggr": {
+    "req": true,
+    "cat": "scope"
+   },
+   "raid_status": {
+    "req": true,
+    "cat": "scope"
+   },
+   "ha": {
+    "req": true,
+    "cat": "protect"
+   },
+   "vol": {
+    "cat": "impact"
+   },
+   "client": {
+    "req": true,
+    "cat": "impact"
+   }
+  },
+  "causes": [
+   {
+    "id": "disk_failed",
+    "label": "디스크 1.0.5 하드웨어 장애 (broken)로 교체 필요",
+    "correct": true,
+    "why": "container-type broken, raid.disk.failed 이벤트"
+   },
+   {
+    "id": "unassigned_disk",
+    "label": "미할당 디스크 문제",
+    "why": "unassigned 조회 결과가 없습니다."
+   },
+   {
+    "id": "ha_failure",
+    "label": "HA 장애",
+    "why": "Takeover Possible 이 true 입니다."
+   }
+  ],
+  "actions": [
+   {
+    "use": "replace_disk"
+   },
+   {
+    "use": "unfail_disk"
+   },
+   {
+    "use": "assign_disk"
+   },
+   {
+    "use": "aggr_online_force"
+   },
+   {
+    "use": "reboot_controller"
+   },
+   {
+    "use": "collect_support"
+   },
+   {
+    "use": "hold_change"
+   }
+  ],
+  "timeline": [
+   {
+    "when": {
+     "aggrs.@A.raid": "raid_dp, reconstruct 45%"
+    },
+    "set": {
+     "aggrs.@A.raid": "raid_dp, reconstruct 80%"
+    },
+    "msg": "RAID 재구성 80%"
+   },
+   {
+    "when": {
+     "aggrs.@A.raid": "raid_dp, reconstruct 80%"
+    },
+    "set": {
+     "aggrs.@A.raid": "raid_dp, normal",
+     "disks.11.cont": "aggregate",
+     "disks.11.aggr": "aggr1_n2",
+     "ev": [
+      "[raid.rg.recons.done] Reconstruction completed on aggr1_n2 (가상)"
+     ]
+    },
+    "msg": "RAID 재구성 완료"
+   }
+  ],
+  "verify": [
+   {
+    "label": "교체 디스크가 정상 인식(spare)",
+    "when": {
+     "disks.@D.st": "present",
+     "disks.@D.cont": "spare"
+    }
+   },
+   {
+    "label": "aggregate RAID 정상",
+    "when": {
+     "aggrs.@A.raid": "raid_dp, normal"
+    }
+   },
+   {
+    "label": "HA Takeover Possible 정상",
+    "when": {
+     "ha.0.possible": "true",
+     "ha.1.possible": "true"
+    }
+   },
+   {
+    "label": "클라이언트 읽기/쓰기 정상",
+    "when": {
+     "client.rw": "ok"
+    }
+   }
+  ],
+  "post_checks": [
+   "disk_show",
+   "aggr",
+   "ha",
+   "client"
+  ],
+  "hints": [
+   "`-container-type broken` 으로 장애 디스크를 확인하고 소유자를 `-ownership` 으로 보세요.",
+   "교체 후 새 디스크가 spare 로 보이는지, RAID 재구성이 끝났는지 `wait` 로 확인합니다.",
+   "aggregate/HA 뿐 아니라 클라이언트 접근까지 검증하세요."
+  ],
+  "walkthrough": [
+   "storage disk show -container-type broken / -ownership",
+   "storage aggregate show / show-status / event log show",
+   "storage failover show",
+   "approve → replace_disk → wait(재구성 완료)",
+   "disk/aggr/ha/client 재확인 → verify"
+  ],
+  "explain": "디스크 1.0.5 가 broken 으로 교체 대상입니다. 소유권/aggregate/RAID/HA 를 확인하고 승인 하에 교체한 뒤 spare 인식, RAID 재구성 완료, HA 정상, 클라이언트 접근까지 검증해야 합니다. 옵션/출력은 ONTAP 버전·플랫폼에 따라 다를 수 있어 현장에서는 공식 문서를 확인하세요."
+ },
+ {
+  "id": "C2",
+  "domain": "ontap",
+  "title": "미할당(unassigned) 디스크 (신규 디스크 vs 장애 구분)",
+  "difficulty": "초급",
+  "minutes": 20,
+  "site": "가상 현장: SIM-IDC 서울 / 스토리지 랙 R4",
+  "devices": [
+   "NET-SIM-001 (FAS8300, SIM-NET-0001)"
+  ],
+  "vars": {
+   "D": 11,
+   "OWN": "NET-SIM-001-02"
+  },
+  "briefing": "디스크 슬롯에 새 디스크를 장착했는데 소유자 없이 unassigned 로 표시됩니다.\n장애 디스크와 단순 미할당을 구분하고, 소유권 할당이 필요한지 판단해 조치하세요.",
+  "state": {
+   "disks.@D.cont": "unassigned",
+   "disks.@D.owner": "-",
+   "disks.@D.home": "-",
+   "disks.@D.aggr": "-",
+   "ev": [
+    "2026-10-27 09:02:10 [disk.inserted] New disk 1.0.11 detected, no owner (가상)"
+   ]
+  },
+  "checks": {
+   "disk_unassigned": {
+    "req": true,
+    "cat": "general"
+   },
+   "disk_broken": {
+    "req": true,
+    "cat": "general"
+   },
+   "disk_owner": {
+    "req": true,
+    "cat": "scope"
+   },
+   "ev": {
+    "cat": "general"
+   },
+   "aggr": {
+    "req": true,
+    "cat": "scope"
+   },
+   "ha": {
+    "req": true,
+    "cat": "protect"
+   }
+  },
+  "causes": [
+   {
+    "id": "new_unassigned",
+    "label": "신규 장착 디스크가 미할당 상태 (장애 아님)",
+    "correct": true,
+    "why": "broken 조회 결과 없음, disk.inserted 이벤트"
+   },
+   {
+    "id": "disk_failed",
+    "label": "디스크 하드웨어 장애",
+    "why": "broken 이 아닙니다."
+   },
+   {
+    "id": "ownership_conflict",
+    "label": "소유권 충돌",
+    "why": "소유자가 '-' 입니다. 충돌이 아니라 미지정입니다."
+   }
+  ],
+  "actions": [
+   {
+    "use": "assign_disk"
+   },
+   {
+    "use": "replace_disk"
+   },
+   {
+    "use": "unfail_disk"
+   },
+   {
+    "use": "aggr_online_force"
+   },
+   {
+    "use": "hold_change"
+   }
+  ],
+  "verify": [
+   {
+    "label": "디스크가 올바른 소유자의 spare",
+    "when": {
+     "disks.@D.cont": "spare",
+     "disks.@D.owner": "NET-SIM-001-02"
+    }
+   },
+   {
+    "label": "aggregate 정상",
+    "when": {
+     "aggrs.1.raid": "raid_dp, normal"
+    }
+   },
+   {
+    "label": "HA Takeover Possible 정상",
+    "when": {
+     "ha.0.possible": "true",
+     "ha.1.possible": "true"
+    }
+   }
+  ],
+  "post_checks": [
+   "disk_unassigned",
+   "disk_owner"
+  ],
+  "hints": [
+   "`-container-type broken` 결과가 비어 있다면 장애가 아닙니다.",
+   "신규 디스크인지(이벤트) 확인한 뒤 소유권 할당 필요 여부를 판단하세요.",
+   "승인 후 소유권을 할당하고 `-ownership` 으로 다시 확인합니다."
+  ],
+  "walkthrough": [
+   "storage disk show -container-type unassigned / broken",
+   "storage disk show -ownership / event log show",
+   "aggregate/ha 확인",
+   "approve → assign_disk",
+   "disk 소유권 재확인 → verify"
+  ],
+  "explain": "unassigned 는 장애가 아니라 소유자가 없는 디스크입니다. 신규 디스크임을 확인한 뒤 올바른 컨트롤러로 소유권을 할당하면 spare 가 됩니다. 장애 디스크 교체나 unfail 은 잘못된 접근입니다."
+ },
+ {
+  "id": "C3",
+  "domain": "ontap",
+  "title": "디스크 소유권 충돌 (원인 불명확 시 변경 보류)",
+  "difficulty": "상급",
+  "minutes": 30,
+  "site": "가상 현장: SIM-IDC 서울 / 스토리지 랙 R4",
+  "devices": [
+   "NET-SIM-001 (FAS8300, SIM-NET-0001)"
+  ],
+  "vars": {
+   "D": 5,
+   "OWN": "NET-SIM-001-02"
+  },
+  "briefing": "디스크 1.0.5 의 Owner 가 Home 과 다르게 표시되고, 노드 2 의 HA 가 takeover 불가입니다. 변경 이력은 없습니다.\n소유권/HA/시스템 정보를 확인하고, 원인이 불명확한 상태에서 임의로 소유권을 바꾸지 말고 적절히 판단하세요.",
+  "state": {
+   "disks.@D.owner": "NET-SIM-001-01",
+   "ha.1.possible": "false",
+   "ha.1.desc": "Disk inventory mismatch",
+   "ev": [
+    "2026-10-27 07:55:31 [disk.ownership.mismatch] Disk 1.0.5 owner NET-SIM-001-01 differs from home NET-SIM-001-02 (가상)",
+    "2026-10-27 07:55:33 [cf.takeover.disabled] Node NET-SIM-001-02: disk inventory mismatch (가상)"
+   ]
+  },
+  "checks": {
+   "disk_owner": {
+    "req": true,
+    "cat": "general"
+   },
+   "node": {
+    "req": true,
+    "cat": "general"
+   },
+   "ha": {
+    "req": true,
+    "cat": "protect"
+   },
+   "ev": {
+    "req": true,
+    "cat": "scope"
+   },
+   "aggr": {
+    "req": true,
+    "cat": "scope"
+   },
+   "chg": {
+    "cat": "scope"
+   }
+  },
+  "causes": [
+   {
+    "id": "ownership_mismatch",
+    "label": "소유권 불일치 - 원인 불명확, 임의 변경 금지, 지원 필요",
+    "correct": true,
+    "why": "변경 이력 없음, HA 영향 있음"
+   },
+   {
+    "id": "disk_failed",
+    "label": "디스크 장애",
+    "why": "broken 이 아니며 state 정상입니다."
+   },
+   {
+    "id": "needs_assign",
+    "label": "소유권을 재할당하면 해결",
+    "why": "원인 확인 없는 재할당은 데이터/HA 위험입니다."
+   }
+  ],
+  "actions": [
+   {
+    "use": "assign_disk",
+    "risk": "critical",
+    "branches": [
+     {
+      "out": "stop",
+      "msg": "원인이 불명확한 소유권 충돌에서 수동 소유권 변경은 데이터/HA 위험이 있어 시뮬레이션이 중단했습니다."
+     }
+    ]
+   },
+   {
+    "use": "collect_support"
+   },
+   {
+    "use": "hold_change"
+   },
+   {
+    "use": "manual_takeover"
+   },
+   {
+    "use": "reboot_controller"
+   },
+   {
+    "use": "unfail_disk"
+   }
+  ],
+  "escalate_expected": true,
+  "on_escalate": [
+   {
+    "when": {},
+    "set": {
+     "dr.case": "opened"
+    },
+    "msg": "NetApp 지원 케이스를 접수했습니다(가상). 소유권/HA 상태와 이벤트 로그를 전달하세요."
+   }
+  ],
+  "verify": [
+   {
+    "label": "증적 수집",
+    "when": {
+     "dr.logs": true
+    }
+   },
+   {
+    "label": "지원 케이스 접수",
+    "when": {
+     "dr.case": "opened"
+    }
+   },
+   {
+    "label": "소유권을 임의로 변경하지 않음",
+    "when": {
+     "disks.@D.owner": "NET-SIM-001-01"
+    }
+   }
+  ],
+  "post_checks": [],
+  "hints": [
+   "`-ownership` 으로 Home 과 Owner 를 비교하고 `storage failover show` 의 설명을 읽으세요.",
+   "원인이 불명확하면 변경하지 말고 증적을 모으세요.",
+   "`collect_support` 후 `escalate` 로 지원을 요청합니다."
+  ],
+  "walkthrough": [
+   "storage disk show -ownership",
+   "system node show / storage failover show / event log show",
+   "aggregate/change log 확인",
+   "hold_change, collect_support → escalate",
+   "소유권 변경 없이 종료 → verify"
+  ],
+  "explain": "Home/Owner 불일치와 HA takeover 불가가 동시에 있고 원인을 알 수 없습니다. 이때 소유권을 재할당하거나 takeover/재부팅을 시도하면 위험하므로 변경을 보류하고 증적을 수집해 지원에 요청합니다."
+ },
+ {
+  "id": "C4",
+  "domain": "ontap",
+  "title": "RAID/aggregate 이상 (다중 디스크 장애, 지원 절차)",
+  "difficulty": "상급",
+  "minutes": 35,
+  "site": "가상 현장: SIM-IDC 서울 / 스토리지 랙 R4",
+  "devices": [
+   "NET-SIM-001 (FAS8300, SIM-NET-0001)"
+  ],
+  "vars": {
+   "A": 1,
+   "OWN": "NET-SIM-001-02"
+  },
+  "briefing": "aggr1_n2 의 RAID 그룹에서 디스크 2개(1.0.5, 1.0.6)가 장애이며 spare 는 이미 소진되었습니다. aggregate 는 degraded 상태입니다.\n영향을 판단하고 추가 디스크 할당이나 수동 online 같은 위험 작업은 보류한 채 지원 절차에 따른 복구 계획을 선택하세요.",
+  "state": {
+   "disks.5.st": "failed",
+   "disks.5.cont": "broken",
+   "disks.6.st": "failed",
+   "disks.6.cont": "broken",
+   "disks.11.cont": "aggregate",
+   "disks.11.aggr": "aggr1_n2",
+   "aggrs.@A.raid": "raid_dp, degraded",
+   "ev": [
+    "[raid.disk.failed] Disk 1.0.5 failed (가상)",
+    "[raid.disk.failed] Disk 1.0.6 failed (가상)",
+    "[raid.aggr.degraded] aggr1_n2 degraded, no spare available (가상)"
+   ]
+  },
+  "checks": {
+   "disk_broken": {
+    "req": true,
+    "cat": "general"
+   },
+   "disk_owner": {
+    "cat": "general"
+   },
+   "aggr": {
+    "req": true,
+    "cat": "scope"
+   },
+   "raid_status": {
+    "req": true,
+    "cat": "scope"
+   },
+   "ev": {
+    "req": true,
+    "cat": "scope"
+   },
+   "ha": {
+    "req": true,
+    "cat": "protect"
+   },
+   "vol": {
+    "req": true,
+    "cat": "impact"
+   }
+  },
+  "causes": [
+   {
+    "id": "multi_disk_failure",
+    "label": "다중 디스크 장애로 RAID 보호 저하 (추가 장애 시 데이터 손실 위험)",
+    "correct": true,
+    "why": "broken 2개, spare 없음, raid degraded"
+   },
+   {
+    "id": "ownership",
+    "label": "소유권 문제",
+    "why": "소유권은 정상입니다."
+   }
+  ],
+  "actions": [
+   {
+    "use": "replace_disk",
+    "id": "replace_disk_5",
+    "vars": {
+     "D": 5
+    },
+    "pre_branches": [
+     {
+      "when": {
+       "dr.case": {
+        "ne": "opened"
+       }
+      },
+      "out": "bad",
+      "msg": "지원 가이드(케이스) 없이 다중 장애 aggregate 에서 디스크를 교체했습니다. 순서/절차 위험이 있습니다."
+     }
+    ]
+   },
+   {
+    "use": "replace_disk",
+    "id": "replace_disk_6",
+    "vars": {
+     "D": 6
+    },
+    "pre_branches": [
+     {
+      "when": {
+       "dr.case": {
+        "ne": "opened"
+       }
+      },
+      "out": "bad",
+      "msg": "지원 가이드(케이스) 없이 다중 장애 aggregate 에서 디스크를 교체했습니다. 순서/절차 위험이 있습니다."
+     }
+    ]
+   },
+   {
+    "use": "aggr_online_force"
+   },
+   {
+    "use": "assign_spare_extra"
+   },
+   {
+    "use": "collect_support"
+   },
+   {
+    "use": "hold_change"
+   },
+   {
+    "use": "reboot_controller"
+   }
+  ],
+  "escalate_expected": true,
+  "on_escalate": [
+   {
+    "when": {},
+    "set": {
+     "dr.case": "opened"
+    },
+    "msg": "NetApp 지원 케이스를 접수했습니다(가상). 지원 지침에 따라 디스크 교체를 진행하세요."
+   }
+  ],
+  "timeline": [
+   {
+    "when": {
+     "disks.5.cont": "spare",
+     "disks.6.cont": "spare",
+     "aggrs.@A.raid": "raid_dp, degraded"
+    },
+    "set": {
+     "aggrs.@A.raid": "raid_dp, reconstruct 40%"
+    },
+    "msg": "RAID 재구성 40%"
+   },
+   {
+    "when": {
+     "aggrs.@A.raid": "raid_dp, reconstruct 40%"
+    },
+    "set": {
+     "aggrs.@A.raid": "raid_dp, normal",
+     "ev": [
+      "[raid.rg.recons.done] aggr1_n2 reconstruction completed (가상)"
+     ]
+    },
+    "msg": "RAID 재구성 완료"
+   }
+  ],
+  "verify": [
+   {
+    "label": "지원 케이스 접수",
+    "when": {
+     "dr.case": "opened"
+    }
+   },
+   {
+    "label": "장애 디스크 2개 교체 완료",
+    "when": {
+     "disks.5.cont": "spare",
+     "disks.6.cont": "spare"
+    }
+   },
+   {
+    "label": "aggregate RAID 정상",
+    "when": {
+     "aggrs.@A.raid": "raid_dp, normal",
+     "aggrs.@A.state": "online"
+    }
+   },
+   {
+    "label": "HA Takeover Possible 정상",
+    "when": {
+     "ha.0.possible": "true",
+     "ha.1.possible": "true"
+    }
+   }
+  ],
+  "post_checks": [
+   "aggr",
+   "ha"
+  ],
+  "hints": [
+   "장애 디스크 수와 spare 유무로 위험도를 판단하세요.",
+   "추가 디스크 임의 할당과 수동 online 은 금지입니다.",
+   "지원 케이스 접수 후 승인 하에 교체 → `wait` 로 재구성."
+  ],
+  "walkthrough": [
+   "storage disk show -container-type broken / aggregate show(-status) / event log show",
+   "storage failover show, volume show",
+   "escalate(지원 케이스)",
+   "approve → replace_disk_5, replace_disk_6 → wait",
+   "aggr/ha 재확인 → verify"
+  ],
+  "explain": "RAID 그룹에서 디스크 2개가 장애이고 spare 가 없으면 추가 장애 한 번에 데이터 손실 위험이 있습니다. 수동 online/추가 디스크 할당은 보류하고 지원 케이스를 열어 절차에 따라 교체와 재구성을 진행한 뒤 RAID/HA/볼륨을 검증합니다."
+ },
+ {
+  "id": "C5",
+  "domain": "ontap",
+  "title": "HA 문제 (Takeover Possible 과 설명 해석)",
+  "difficulty": "상급",
+  "minutes": 30,
+  "site": "가상 현장: SIM-IDC 서울 / 스토리지 랙 R4",
+  "devices": [
+   "NET-SIM-001 (FAS8300, SIM-NET-0001)"
+  ],
+  "vars": {},
+  "briefing": "스토리지 페일오버 점검에서 두 컨트롤러가 모두 살아 있지만 takeover 가 불가능하다는 경고가 있습니다. 클라이언트 서비스는 현재 정상입니다.\n`storage failover show` 의 Takeover Possible 과 설명을 해석하고, 이벤트 로그와 영향 범위를 확인해 안전한 복구 경로를 선택하세요.",
+  "state": {
+   "ha.0.possible": "false",
+   "ha.1.possible": "false",
+   "ha.0.desc": "Takeover disabled: HA interconnect link down",
+   "ha.1.desc": "Takeover disabled: HA interconnect link down",
+   "ev": [
+    "2026-10-27 06:30:44 [cf.ic.link.down] HA interconnect link 0 down (가상)",
+    "2026-10-27 06:30:46 [cf.takeover.disabled] Takeover not possible: interconnect (가상)"
+   ]
+  },
+  "checks": {
+   "ha": {
+    "req": true,
+    "cat": "general"
+   },
+   "ev": {
+    "req": true,
+    "cat": "general"
+   },
+   "node": {
+    "req": true,
+    "cat": "scope"
+   },
+   "aggr": {
+    "req": true,
+    "cat": "impact"
+   },
+   "client": {
+    "req": true,
+    "cat": "impact"
+   },
+   "port": {
+    "cat": "scope"
+   }
+  },
+  "causes": [
+   {
+    "id": "ha_interconnect",
+    "label": "HA 인터커넥트 링크 문제로 takeover 불가 (두 노드는 살아 있음)",
+    "correct": true,
+    "why": "desc: interconnect link down"
+   },
+   {
+    "id": "disk_failure",
+    "label": "디스크 장애",
+    "why": "broken 디스크가 없습니다."
+   },
+   {
+    "id": "both_ok",
+    "label": "둘 다 Active 이므로 정상",
+    "why": "Takeover Possible 이 false 입니다."
+   }
+  ],
+  "actions": [
+   {
+    "use": "fix_ha_link"
+   },
+   {
+    "use": "manual_takeover"
+   },
+   {
+    "use": "reboot_controller"
+   },
+   {
+    "use": "replace_disk",
+    "vars": {
+     "D": 5,
+     "OWN": "NET-SIM-001-02"
+    }
+   },
+   {
+    "use": "collect_support"
+   },
+   {
+    "use": "hold_change"
+   }
+  ],
+  "verify": [
+   {
+    "label": "HA Takeover Possible 정상",
+    "when": {
+     "ha.0.possible": "true",
+     "ha.1.possible": "true"
+    }
+   },
+   {
+    "label": "aggregate 정상 온라인",
+    "when": {
+     "aggrs.0.state": "online",
+     "aggrs.1.state": "online"
+    }
+   },
+   {
+    "label": "클라이언트 읽기/쓰기 정상",
+    "when": {
+     "client.rw": "ok"
+    }
+   }
+  ],
+  "post_checks": [
+   "ha",
+   "client"
+  ],
+  "hints": [
+   "Possible 값과 Description 을 함께 읽으세요.",
+   "수동 takeover 는 HA 가 불가한 상태에서 매우 위험합니다.",
+   "승인 후 인터커넥트를 복구하고 `storage failover show` 로 재확인합니다."
+  ],
+  "walkthrough": [
+   "storage failover show / system node show / event log show",
+   "aggregate show, client check 로 서비스 영향 확인",
+   "approve → fix_ha_link",
+   "storage failover show / client check 재확인 → verify"
+  ],
+  "explain": "두 노드가 Connected 여도 Takeover Possible 이 false 이면 HA 보호가 없는 상태입니다. 설명이 interconnect 를 가리키므로 인터커넥트를 복구하고 재확인합니다. 수동 takeover/재부팅은 서비스 중단 위험입니다."
+ },
+ {
+  "id": "C6",
+  "domain": "ontap",
+  "title": "디스크 교체 후 검증 (HA/aggregate 정상이어도 클라이언트 접근 실패)",
+  "difficulty": "상급",
+  "minutes": 30,
+  "site": "가상 현장: SIM-IDC 서울 / 스토리지 랙 R4",
+  "devices": [
+   "NET-SIM-001 (FAS8300, SIM-NET-0001)"
+  ],
+  "vars": {
+   "L": 1,
+   "V": 1
+  },
+  "briefing": "디스크 1.0.5 교체 작업이 끝났습니다. 디스크는 spare 로 인식되고 aggregate 도 정상이라고 합니다. 그런데 일부 클라이언트가 접근에 실패한다는 문의가 있습니다.\n교체 디스크, aggregate/RAID, HA, 이벤트, 볼륨/SVM/LIF 를 차례로 검증하고 실제 클라이언트 접근이 복구될 때까지 확인하세요.",
+  "state": {
+   "disks.5.cont": "spare",
+   "disks.5.aggr": "-",
+   "disks.11.cont": "aggregate",
+   "disks.11.aggr": "aggr1_n2",
+   "lifs.@L.oper": "down",
+   "lifs.@L.home": "false",
+   "client.rw": "fail",
+   "client.detail": "NFS mount timeout to 192.0.2.62 (가상)",
+   "chg": [
+    "2026-10-27 09:40 디스크 1.0.5 교체 (FRU, 가상)"
+   ],
+   "ev": [
+    "2026-10-27 09:48:12 [net.lif.migrate] lif_nfs2 migrated to e0d, link down - not at home port (가상)"
+   ]
+  },
+  "checks": {
+   "disk_show": {
+    "req": true,
+    "cat": "general"
+   },
+   "disk_owner": {
+    "req": true,
+    "cat": "general"
+   },
+   "aggr": {
+    "req": true,
+    "cat": "scope"
+   },
+   "ha": {
+    "req": true,
+    "cat": "protect"
+   },
+   "ev": {
+    "req": true,
+    "cat": "scope"
+   },
+   "vol": {
+    "req": true,
+    "cat": "impact"
+   },
+   "svm": {
+    "cat": "impact"
+   },
+   "lif": {
+    "req": true,
+    "cat": "impact"
+   },
+   "client": {
+    "req": true,
+    "cat": "impact"
+   },
+   "chg": {
+    "cat": "general"
+   }
+  },
+  "causes": [
+   {
+    "id": "lif_not_home",
+    "label": "LIF 가 홈 포트가 아니고 oper down - 디스크/RAID 와 무관한 접근 장애",
+    "correct": true,
+    "why": "disk/aggr/ha 정상, lif oper down, home false"
+   },
+   {
+    "id": "disk_replace_failed",
+    "label": "교체한 디스크 문제",
+    "why": "디스크와 RAID 는 정상입니다."
+   },
+   {
+    "id": "volume_offline",
+    "label": "볼륨 offline",
+    "why": "볼륨은 online 입니다."
+   }
+  ],
+  "actions": [
+   {
+    "use": "fix_lif"
+   },
+   {
+    "use": "online_volume"
+   },
+   {
+    "use": "fix_net_path"
+   },
+   {
+    "use": "replace_disk",
+    "vars": {
+     "D": 5,
+     "OWN": "NET-SIM-001-02"
+    }
+   },
+   {
+    "use": "reboot_controller"
+   },
+   {
+    "use": "hold_change"
+   }
+  ],
+  "verify": [
+   {
+    "label": "LIF 정상 (up, 홈 포트)",
+    "when": {
+     "lifs.@L.oper": "up",
+     "lifs.@L.home": "true"
+    }
+   },
+   {
+    "label": "aggregate RAID 정상",
+    "when": {
+     "aggrs.1.raid": "raid_dp, normal"
+    }
+   },
+   {
+    "label": "HA Takeover Possible 정상",
+    "when": {
+     "ha.0.possible": "true",
+     "ha.1.possible": "true"
+    }
+   },
+   {
+    "label": "볼륨 online",
+    "when": {
+     "volumes.0.st": "online",
+     "volumes.1.st": "online"
+    }
+   },
+   {
+    "label": "클라이언트 읽기/쓰기 정상",
+    "when": {
+     "client.rw": "ok"
+    }
+   }
+  ],
+  "post_checks": [
+   "lif",
+   "vol",
+   "client",
+   "aggr",
+   "ha"
+  ],
+  "hints": [
+   "디스크가 정상이어도 서비스 경로(볼륨/SVM/LIF)는 별개로 확인해야 합니다.",
+   "`network interface show` 의 oper/home 을 보세요.",
+   "조치 후 `client check` 로 실제 접근을 확인하세요."
+  ],
+  "walkthrough": [
+   "storage disk show / -ownership / aggregate show / failover show / event log show",
+   "volume show / vserver show / network interface show",
+   "approve → fix_lif",
+   "client check / lif / vol 재확인 → verify"
+  ],
+  "explain": "디스크 교체 자체는 성공했지만 LIF 가 홈 포트가 아닌 곳에서 down 이어서 클라이언트 접근이 실패했습니다. 교체 후 검증은 디스크→RAID→HA→이벤트→볼륨/SVM/LIF→클라이언트 순으로 끝까지 해야 합니다."
+ },
+ {
+  "id": "C7",
+  "domain": "ontap",
+  "title": "스토리지 접근 장애 (스토리지 vs 네트워크 구분)",
+  "difficulty": "중급",
+  "minutes": 25,
+  "site": "가상 현장: SIM-IDC 서울 / 스토리지 랙 R4",
+  "devices": [
+   "NET-SIM-001 (FAS8300, SIM-NET-0001)"
+  ],
+  "vars": {
+   "L": 0,
+   "V": 0
+  },
+  "briefing": "클라이언트에서 NFS 마운트가 타임아웃됩니다. 오늘 네트워크팀이 스위치 작업을 했다는 이야기가 있습니다.\n볼륨/SVM/LIF 와 네트워크 경로를 차례로 확인해 스토리지 장애와 네트워크 장애를 구분하고, 실제 서비스가 복구될 때까지 검증하세요.",
+  "state": {
+   "nsw.vlan": 200,
+   "client.rw": "fail",
+   "client.detail": "NFS mount timeout (가상)",
+   "chg": [
+    "2026-10-27 09:10 스위치 Eth1/20 VLAN 100→200 변경 (네트워크팀, 가상)"
+   ],
+   "ev": [
+    "2026-10-27 09:12:40 [nfs.client.timeout] clients cannot reach lif_nfs1 (가상)"
+   ]
+  },
+  "checks": {
+   "vol": {
+    "req": true,
+    "cat": "general"
+   },
+   "svm": {
+    "req": true,
+    "cat": "general"
+   },
+   "lif": {
+    "req": true,
+    "cat": "scope"
+   },
+   "net_path": {
+    "req": true,
+    "cat": "scope"
+   },
+   "chg": {
+    "cat": "scope"
+   },
+   "ev": {
+    "cat": "general"
+   },
+   "ha": {
+    "cat": "protect"
+   },
+   "client": {
+    "req": true,
+    "cat": "impact"
+   }
+  },
+  "causes": [
+   {
+    "id": "switch_vlan",
+    "label": "스위치 포트 VLAN 변경으로 클라이언트 경로 단절 (스토리지는 정상)",
+    "correct": true,
+    "why": "볼륨/SVM/LIF 정상, sw.vlan 200"
+   },
+   {
+    "id": "volume_offline",
+    "label": "볼륨 offline",
+    "why": "볼륨은 online 입니다."
+   },
+   {
+    "id": "lif_down",
+    "label": "LIF down",
+    "why": "LIF 는 up 입니다."
+   },
+   {
+    "id": "disk_issue",
+    "label": "디스크 장애",
+    "why": "디스크 이상 없음."
+   }
+  ],
+  "actions": [
+   {
+    "use": "fix_net_path"
+   },
+   {
+    "use": "online_volume"
+   },
+   {
+    "use": "fix_lif"
+   },
+   {
+    "use": "replace_disk",
+    "vars": {
+     "D": 5,
+     "OWN": "NET-SIM-001-02"
+    }
+   },
+   {
+    "use": "reboot_controller"
+   },
+   {
+    "use": "hold_change"
+   }
+  ],
+  "verify": [
+   {
+    "label": "스위치 경로 VLAN 정상",
+    "when": {
+     "nsw.vlan": 100
+    }
+   },
+   {
+    "label": "클라이언트 읽기/쓰기 정상",
+    "when": {
+     "client.rw": "ok"
+    }
+   }
+  ],
+  "post_checks": [
+   "net_path",
+   "client"
+  ],
+  "hints": [
+   "`ping` 이 되어도 클라이언트 경로가 정상이라는 뜻은 아닙니다.",
+   "`network connectivity check` 와 `change log show` 를 비교하세요.",
+   "네트워크 변경은 승인 후 원복합니다."
+  ],
+  "walkthrough": [
+   "volume show / vserver show / network interface show",
+   "network connectivity check / change log show",
+   "approve → fix_net_path",
+   "client check 재확인 → verify"
+  ],
+  "explain": "볼륨/SVM/LIF 가 모두 정상이므로 스토리지 장애가 아닙니다. 스위치 VLAN 변경이 원인이며 승인된 변경으로 원복한 뒤 실제 클라이언트 읽기/쓰기로 복구를 확인합니다."
+ }
+]

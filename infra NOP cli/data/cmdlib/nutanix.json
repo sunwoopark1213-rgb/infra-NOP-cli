@@ -1,0 +1,196 @@
+[
+ {
+  "cmd": "cluster status",
+  "desc": "클러스터 서비스 상태 (CVM별 서비스)",
+  "tag": "cluster_status",
+  "out": "[가상 출력: 13노드 전체]\nThe state of the cluster: {{cl.state}}\nCluster Name: {{cl.name}}   AOS {{cl.aos}}\n{{rows.n}}",
+  "rows": {
+   "n": {
+    "list": "nodes",
+    "fmt": "CVM: {cvm_ip:<14} {cvm_st:<12} 서비스: {cs}",
+    "empty": "(해당 항목 없음)"
+   }
+  },
+  "guide": "cluster status 는 '클러스터 서비스' 관점입니다. genesis status(CVM 내부 데몬)와 의미가 다릅니다. CVM이 Up 이어도 특정 서비스가 DOWN 일 수 있습니다."
+ },
+ {
+  "cmd": "genesis status",
+  "desc": "CVM 내부 genesis 데몬 및 관리 서비스 상태 (CVM에서 실행)",
+  "tag": "genesis_status",
+  "out": "[CVM 내부 관점: genesis 데몬/관리 서비스]\n{{rows.g}}",
+  "rows": {
+   "g": {
+    "list": "nodes",
+    "fmt": "{cvm_ip:<14} genesis: {genesis:<9} 관리 서비스 이상: {cs}",
+    "empty": "(해당 항목 없음)"
+   }
+  },
+  "guide": "genesis 가 up 인데 특정 서비스가 DOWN 이면 해당 서비스 프로세스 문제, genesis 자체가 down/starting 이면 CVM 기동/구성 문제를 의심합니다."
+ },
+ {
+  "cmd": "ncli host ls",
+  "desc": "호스트(노드) 상태/유지보수/전원",
+  "tag": "host_list",
+  "out": "{{rows.h}}",
+  "unverified": true,
+  "rows": {
+   "h": {
+    "list": "nodes",
+    "fmt": "Name {name:<12} Host {host_ip:<13} CVM {cvm_ip:<14} State {host_st:<12} Maint {maint:<6} Power {power}",
+    "empty": "(해당 항목 없음)"
+   }
+  },
+  "guide": "host_st 는 AHV 호스트, cvm_st 는 CVM 입니다. 둘을 구분하세요."
+ },
+ {
+  "cmd": "ncli cluster get-domain-fault-tolerance-status type=node",
+  "desc": "노드 장애 허용(Data Resiliency) 상태",
+  "tag": "ft",
+  "out": "Component Type: NODE\nCurrent Fault Tolerance: {{res.ft}}\nDomain Status: {{res.node}}\nRebuild: {{res.rebuild}} ({{res.rebuild_pct}}%)",
+  "unverified": true,
+  "guide": "Fault Tolerance 0 / Warning 상태에서는 노드 재부팅·유지보수·추가 작업이 위험합니다. 재구축이 끝날 때까지 기다립니다."
+ },
+ {
+  "cmd": "ncli disk ls",
+  "desc": "노드별 디스크 상태",
+  "tag": "disk_list",
+  "out": "{{rows.d}}",
+  "unverified": true,
+  "rows": {
+   "d": {
+    "list": "nodes",
+    "fmt": "{name:<12} 디스크 상태: {disk}",
+    "empty": "(해당 항목 없음)"
+   }
+  }
+ },
+ {
+  "cmd": "ncc health_checks run_all",
+  "desc": "NCC 전체 점검 요약",
+  "tag": "ncc",
+  "out": "Running health checks... (가상)\n{{rows.c}}\n(결과는 시나리오 상태에 따라 달라집니다)",
+  "unverified": true,
+  "rows": {
+   "c": {
+    "list": "ncc",
+    "fmt": "{v}",
+    "empty": "모든 점검 PASS"
+   }
+  }
+ },
+ {
+  "cmd": "acli vm.list",
+  "desc": "VM 목록과 상태",
+  "tag": "vm_list",
+  "out": "{{rows.v}}",
+  "unverified": true,
+  "rows": {
+   "v": {
+    "list": "vms",
+    "fmt": "{name:<10} 호스트노드 {node:<3} 상태 {st}",
+    "empty": "(해당 항목 없음)"
+   }
+  }
+ },
+ {
+  "cmd": "prism alerts",
+  "desc": "Prism Element 알람 화면 (가상 표현)",
+  "tag": "alerts",
+  "out": "[Prism 알람]\n{{rows.a}}",
+  "unverified": true,
+  "rows": {
+   "a": {
+    "list": "alerts",
+    "fmt": "{v}",
+    "empty": "활성 알람 없음"
+   }
+  }
+ },
+ {
+  "cmd": "ahv nic status",
+  "desc": "AHV 호스트/CVM 네트워크 상태 (관리/데이터 구분)",
+  "tag": "nic",
+  "out": "관리 네트워크: {{net.mgmt}}\n데이터 네트워크: {{net.data}}\nVLAN: {{net.vlan}}  MTU: {{net.mtu}}\n메모: {{net.note}}",
+  "unverified": true,
+  "guide": "관리망과 데이터망을 구분해서 보세요. VLAN/MTU 불일치는 '링크 업'이어도 통신 장애를 만듭니다."
+ },
+ {
+  "cmd": "switch port show",
+  "desc": "연결된 스위치 포트 상태 (가상 도구)",
+  "tag": "swport",
+  "out": "스위치 포트 상태: {{net.swport}}\nVLAN: {{net.vlan}}  (정상 기대값: 100)",
+  "unverified": true
+ },
+ {
+  "cmd": "ipmi power status",
+  "desc": "섀시 전원 상태 (BMC/XCC 관점, 가상)",
+  "tag": "power",
+  "out": "{{rows.p}}",
+  "unverified": true,
+  "rows": {
+   "p": {
+    "list": "nodes",
+    "fmt": "{name:<12} Chassis Power is {power}",
+    "empty": "(해당 항목 없음)"
+   }
+  },
+  "guide": "전원이 on 인데 응답이 없으면 네트워크/OS 문제, off 이면 전원/PSU/PDU 문제를 우선 의심합니다."
+ },
+ {
+  "cmd": "events show",
+  "desc": "CVM/클러스터 이벤트 및 로그 (가상)",
+  "tag": "cvmlog",
+  "out": "[이벤트/로그]\n{{rows.e}}",
+  "unverified": true,
+  "rows": {
+   "e": {
+    "list": "cvmlog",
+    "fmt": "{v}",
+    "empty": "특이 이벤트 없음"
+   }
+  }
+ },
+ {
+  "cmd": "node show new",
+  "desc": "신규 확장 노드(NTNX-SIM-07) 인식 상태",
+  "tag": "newnode",
+  "out": "노드 인식: {{newn.detect}}\nCPU: {{newn.cpu}}\n메모리: {{newn.mem}}\n디스크: {{newn.disk}}\n네트워크: {{newn.net}}\n클러스터 구성: {{newn.cfg}}\n데이터 보호: {{newn.dp}}",
+  "unverified": true
+ },
+ {
+  "cmd": "license status",
+  "desc": "라이선스/지원 구성 상태",
+  "tag": "license",
+  "out": "라이선스 상태: {{lic.st}}\n신규 노드 라이선스: {{newn.lic}}",
+  "unverified": true
+ },
+ {
+  "cmd": "support-matrix status",
+  "desc": "혼합 노드 지원 매트릭스 확인 기록 (가상)",
+  "tag": "matrix",
+  "out": "구 모델 ThinkAgile HX3321 + 신규 ThinkAgile HX650 V3 CN 혼합 구성\n지원 매트릭스 확인: {{newn.matrix}}\n※ 혼합 구성 지원 여부는 이 프로그램이 확정하지 않습니다. Nutanix 공식 호환성/지원 매트릭스를 확인하세요.",
+  "unverified": true
+ },
+ {
+  "cmd": "app test",
+  "desc": "애플리케이션 기능 테스트 (가상)",
+  "tag": "app",
+  "out": "상태: {{app.st}}\n{{app.detail}}",
+  "unverified": true,
+  "guide": "VM이 on 이어도 애플리케이션이 실제로 응답하는지 확인해야 복구입니다."
+ },
+ {
+  "cmd": "ncli cluster info",
+  "desc": "클러스터 기본 정보",
+  "tag": "cl_info",
+  "out": "Cluster: {{cl.name}}\nAOS: {{cl.aos}}\nHypervisor: {{cl.hv}}\n상태: {{cl.state}}",
+  "unverified": true
+ },
+ {
+  "cmd": "service status curator",
+  "desc": "Curator 서비스 상태 (가상)",
+  "tag": "svc",
+  "out": "Curator: {{svc.curator}}",
+  "unverified": true
+ }
+]
